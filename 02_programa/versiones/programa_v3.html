@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análisis modal espectral – Marcos de H.A. (Tarea 3)</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1d2330; --muted:#5d6676; --line:#d9dee6;
+    --acc:#1f5fbf; --acc-soft:#e8f0fc; --err:#b42318; --err-soft:#fdecea;
+    --warn:#8a5a00; --warn-soft:#fff6e0; --ok:#1b7a3d; --ok-soft:#e7f6ec;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  header{background:#17325c;color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:21px;font-weight:600}
+  header p{margin:4px 0 0;color:#c9d6ea;font-size:13.5px}
+  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;
+        padding:18px 20px;margin-bottom:18px}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 20px}
+  .field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:4px}
+  .field .unit{font-weight:400;color:var(--muted)}
+  .field input[type=text],.field input[type=number],.field select,.field textarea{
+    width:100%;padding:7px 9px;border:1px solid #b9c1cd;border-radius:5px;
+    font:inherit;background:#fff}
+  .field textarea{min-height:58px;resize:vertical;font-family:Consolas,"Courier New",monospace;font-size:14px}
+  .field .help{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .field .count{font-size:12.5px;margin-top:3px}
+  .field.bad input,.field.bad textarea,.field.bad select{border-color:var(--err);background:var(--err-soft)}
+  .field.bad label{color:var(--err)}
+  .vecgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px 20px}
+  .checks label{display:flex;align-items:center;gap:7px;font-weight:400;margin:3px 0}
+  .fixed{padding:7px 9px;border:1px dashed var(--line);border-radius:5px;background:#fafbfc;font-size:13.5px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  button{font:inherit;padding:8px 16px;border-radius:5px;border:1px solid #9aa6b8;
+         background:#fff;cursor:pointer}
+  button:hover{background:#f0f3f7}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  button.primary:hover{background:#184d9c}
+  .msgbox{border-radius:6px;padding:12px 16px;margin-bottom:18px;display:none}
+  .msgbox h3{margin:0 0 6px;font-size:15px}
+  .msgbox ul{margin:0;padding-left:20px}
+  .msgbox li{margin:2px 0}
+  .msgbox.err{display:block;background:var(--err-soft);border:1px solid #f3b8b2;color:#5c130c}
+  .msgbox.warn{display:block;background:var(--warn-soft);border:1px solid #f0d58c;color:#4d3300}
+  .msgbox.ok{display:block;background:var(--ok-soft);border:1px solid #a9dcb9;color:#0d3d1e}
+  table{border-collapse:collapse;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:4px 9px;text-align:right}
+  th{background:#eef1f5;font-weight:600;text-align:center}
+  td.l,th.l{text-align:left}
+  .tablewrap{overflow-x:auto}
+  .pending{color:var(--muted);font-style:italic}
+  .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--acc-soft);color:var(--acc)}
+  details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
+  .small{font-size:12.5px;color:var(--muted)}
+  h3.sec{font-size:16px;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+  h4{font-size:14px;margin:14px 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm</p>
+</header>
+
+<main>
+
+<div class="card">
+  <h2>Cómo usar este programa</h2>
+  <p class="sub" style="margin-bottom:0">
+    1) Complete los datos (ya vienen valores de ejemplo). 2) Presione <b>Validar y calcular</b>.
+    3) Si hay errores aparecen en un recuadro rojo y el campo con problemas queda marcado; corríjalos y vuelva a presionar.
+    Los valores por piso se escriben <b>desde el piso 1 (el de abajo) hasta el piso N (el techo)</b>, separados por espacios,
+    punto y coma o saltos de línea. La coma decimal y el punto decimal sirven igual (3,5 o 3.5).
+    Para repetir un valor escriba <b>cantidad*valor</b>: por ejemplo <code>5*3,0</code> equivale a <code>3,0 3,0 3,0 3,0 3,0</code>.
+  </p>
+</div>
+
+<div id="msgErr" class="msgbox"></div>
+<div id="msgWarn" class="msgbox"></div>
+<div id="msgOk" class="msgbox"></div>
+
+<form id="form" autocomplete="off" onsubmit="return false">
+
+<div class="card">
+  <h2>1. Edificio y material</h2>
+  <p class="sub">Columnas cuadradas iguales en todo el edificio, empotradas arriba y abajo (rigidez de piso k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³).</p>
+  <div class="grid">
+    <div class="field" id="f_N">
+      <label for="N">Número de pisos N <span class="unit">(–)</span></label>
+      <input type="number" id="N" min="1" max="30" step="1">
+      <div class="help">Entero de 1 a 30. Cada piso es un grado de libertad.</div>
+    </div>
+    <div class="field" id="f_G">
+      <label for="G">Grado del hormigón G <span class="unit">(NCh170:2016)</span></label>
+      <input type="text" id="G" list="listaG" placeholder="ej. G25">
+      <datalist id="listaG"></datalist>
+      <div class="help" id="G_help">Escriba G17, G20, G25, G30… El programa obtiene f'c.</div>
+    </div>
+    <div class="field" id="f_a">
+      <label for="a">Lado de la columna a <span class="unit">[cm]</span></label>
+      <input type="text" id="a" inputmode="decimal">
+      <div class="help">Sección cuadrada a × a, igual en todas las columnas.</div>
+    </div>
+    <div class="field" id="f_beta">
+      <label for="beta">Factor de inercia efectiva β <span class="unit">(–, opcional)</span></label>
+      <input type="text" id="beta" inputmode="decimal">
+      <div class="help">I = β·a⁴/12. Use 1,0 para sección bruta (valor por defecto).</div>
+    </div>
+    <div class="field" id="f_modos">
+      <label for="modos">Modos a considerar <span class="unit">(–, opcional)</span></label>
+      <input type="text" id="modos" inputmode="numeric" placeholder="vacío = todos (N)">
+      <div class="help">Entero entre 1 y N. Si se deja vacío se usan los N modos. El programa avisa si no se alcanza el 90 % de la masa.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Datos por piso</h2>
+  <p class="sub">Escriba N valores en cada casilla, del piso 1 (abajo) al piso N (techo). Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
+  <div class="vecgrid">
+    <div class="field" id="f_h">
+      <label for="h">Altura de cada entrepiso h<sub>i</sub> <span class="unit">[m]</span></label>
+      <textarea id="h"></textarea>
+      <div class="count" id="h_count"></div>
+    </div>
+    <div class="field" id="f_n">
+      <label for="n">Número de columnas por piso n<sub>i</sub> <span class="unit">(–, enteros ≥ 1)</span></label>
+      <textarea id="n"></textarea>
+      <div class="count" id="n_count"></div>
+    </div>
+    <div class="field" id="f_m">
+      <label for="m">Masa de cada piso m<sub>i</sub> <span class="unit">[t]</span></label>
+      <textarea id="m"></textarea>
+      <div class="count" id="m_count"></div>
+      <div class="help">Incluye todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
+    </div>
+  </div>
+  <details style="margin-top:12px" open>
+    <summary>Ver los datos leídos, piso por piso</summary>
+    <div class="tablewrap" id="preview" style="margin-top:8px"></div>
+  </details>
+</div>
+
+<div class="card">
+  <h2>3. Acción sísmica y normas</h2>
+  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la tabla de trazabilidad.</p>
+  <div class="grid">
+    <div class="field checks" id="f_normas">
+      <label style="font-weight:600">Normas a analizar <span class="unit">(una, varias o todas)</span></label>
+      <label><input type="checkbox" name="norma" value="of96"> NCh433 Of.96</label>
+      <label><input type="checkbox" name="norma" value="ds117"> D.S. N°117</label>
+      <label><input type="checkbox" name="norma" value="n2026"> NCh433:2026</label>
+    </div>
+    <div class="field" id="f_zona">
+      <label for="zona">Zona sísmica</label>
+      <select id="zona">
+        <option value="1">Zona 1 (A0 = 0,20 g)</option>
+        <option value="2">Zona 2 (A0 = 0,30 g)</option>
+        <option value="3">Zona 3 (A0 = 0,40 g)</option>
+      </select>
+      <div class="help">Of.96 Tabla 6.2 · D.S. 117 Art. 14 · NCh433:2026 Tabla 7.</div>
+    </div>
+    <div class="field" id="f_suelo">
+      <label for="suelo">Tipo de suelo (caso)</label>
+      <select id="suelo">
+        <option value="a">Caso a – Of.96: I · D.S.117: I · 2026: A</option>
+        <option value="b">Caso b – Of.96: II · D.S.117: II · 2026: B</option>
+        <option value="c">Caso c – Of.96: III · D.S.117: III · 2026: C</option>
+        <option value="d">Caso d – Of.96: III · D.S.117: III · 2026: D</option>
+      </select>
+      <div class="help">Equivalencia según la tabla del enunciado (1.2).</div>
+    </div>
+    <div class="field" id="f_cat">
+      <label for="cat">Categoría de ocupación</label>
+      <select id="cat">
+        <option value="I">I – aisladas, provisorias o menores</option>
+        <option value="II">II – habitación / ocupación normal</option>
+        <option value="III">III – aglomeración de personas / importantes</option>
+        <option value="IV">IV – esenciales / estratégicas</option>
+      </select>
+      <div class="help">Determina el coeficiente de importancia I de cada norma.</div>
+    </div>
+    <div class="field">
+      <label>Sistema estructural</label>
+      <div class="fixed">Marcos de hormigón armado<br>
+        <span class="small">Of.96 y mod.2009: «Pórticos – Hormigón armado» · NCh433:2026: «Marcos especiales de hormigón vaciado en sitio» (Tabla 5, fila a)</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="btns">
+    <button type="button" class="primary" id="btnCalc">Validar y calcular</button>
+    <button type="button" id="btnEj">Cargar ejemplo (5 pisos)</button>
+    <button type="button" id="btnEj2">Cargar caso de verificación (2 pisos iguales)</button>
+    <button type="button" id="btnClear">Borrar todo</button>
+  </div>
+</div>
+
+</form>
+
+<div class="card" id="resultados">
+  <h2>Resultados</h2>
+  <div id="resBody"><p class="pending">Presione «Validar y calcular» para ver los resultados.</p></div>
+</div>
+
+</main>
+
+<script>
+"use strict";
+/* =====================================================================
+   BASE NORMATIVA
+   Todo valor normativo proviene de parametros_normativos.md (fila indicada
+   en «fila»). No agregar valores que no estén en ese documento.
+   ===================================================================== */
+const NORMA = {
+  // Fila 11.1 – NCh170:2016, 4.1, Tabla 1 (f'c en MPa).
+  grados: {
+    G05:5, G10:10, G15:15, G17:17, G20:20, G25:25, G30:30,
+    G35:35, G40:40, G45:45, G50:50, G55:55, G60:60
+  },
+  // Fila 11.1 – NCh170:2016, 3.18: grado mínimo para hormigón armado.
+  gradoMinHA: 17,
+  citaGrados: "NCh170:2016, 4.1, Tabla 1 (fila 11.1)",
+  citaGradoMin: "NCh170:2016, 3.18 (fila 11.1)"
+};
+
+const NORMAS_NOMBRE = {of96:"NCh433 Of.96", ds117:"D.S. N°117", n2026:"NCh433:2026"};
+const N_MAX = 30;   // el enunciado exige al menos N = 10
+
+/* ===================== utilidades de formato ===================== */
+function fmt(x, dec){            // número con coma decimal
+  if (x === null || x === undefined || !isFinite(x)) return "–";
+  return x.toLocaleString("es-CL",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+function fmtAuto(x){
+  if (!isFinite(x)) return "–";
+  const ax = Math.abs(x);
+  if (ax !== 0 && (ax < 1e-3 || ax >= 1e7)) return x.toExponential(4).replace(".",",");
+  return x.toLocaleString("es-CL",{maximumFractionDigits:4});
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+const $ = id => document.getElementById(id);
+
+/* ===================== lectura de números ===================== */
+// Lee un número escrito con coma o punto decimal. Devuelve {ok, v, msg}.
+function leerNumero(txt){
+  let s = String(txt).trim();
+  if (s === "") return {ok:false, msg:"está vacío"};
+  if (s.includes(",") && s.includes("."))
+    return {ok:false, msg:`«${s}» mezcla coma y punto; use solo uno como separador decimal`};
+  s = s.replace(",", ".");
+  if (/[,]/.test(s) || (s.match(/\./g)||[]).length > 1)
+    return {ok:false, msg:`«${txt}» tiene más de un separador decimal (para separar valores use espacio o punto y coma)`};
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s))
+    return {ok:false, msg:`«${txt}» no es un número`};
+  return {ok:true, v:Number(s)};
+}
+
+// Lee un vector «v1 v2 ; v3 …» con repeticiones «k*v».
+// Devuelve {valores:[], errores:[]}.
+function leerVector(texto){
+  const errores = [], valores = [];
+  const limpio = String(texto).replace(/\s*\*\s*/g, "*").trim();
+  if (limpio === "") return {valores, errores:["está vacío"]};
+  const tokens = limpio.split(/[;\s]+/).filter(t => t !== "");
+  for (const tok of tokens){
+    const rep = tok.match(/^(.+)\*(.+)$/);
+    if (rep){
+      const k = leerNumero(rep[1]);
+      const v = leerNumero(rep[2]);
+      if (!k.ok || !Number.isInteger(k.v) || k.v < 1){
+        errores.push(`en «${tok}» la cantidad antes de * debe ser un entero positivo`); continue;
+      }
+      if (!v.ok){ errores.push(v.msg); continue; }
+      for (let r = 0; r < k.v; r++) valores.push(v.v);
+    } else {
+      const v = leerNumero(tok);
+      if (!v.ok){ errores.push(v.msg); continue; }
+      valores.push(v.v);
+    }
+  }
+  return {valores, errores};
+}
+
+// Lee el grado de hormigón. Acepta «G25», «g25», «G 25», «25».
+function leerGrado(txt){
+  const s = String(txt).trim().toUpperCase().replace(/\s+/g,"");
+  if (s === "") return {ok:false, msg:"Grado del hormigón: está vacío. Escriba, por ejemplo, G25."};
+  const mt = s.match(/^G?(\d+)$/);
+  if (!mt) return {ok:false, msg:`Grado del hormigón: «${txt}» no tiene el formato de un grado (ejemplo válido: G25).`};
+  const num = parseInt(mt[1], 10);
+  const clave = "G" + String(num).padStart(2, "0");
+  const validosHA = Object.keys(NORMA.grados).filter(g => NORMA.grados[g] >= NORMA.gradoMinHA).join(", ");
+  if (!(clave in NORMA.grados))
+    return {ok:false, msg:`Grado del hormigón: ${clave} no existe en ${NORMA.citaGrados}. Grados válidos para hormigón armado: ${validosHA}.`};
+  if (NORMA.grados[clave] < NORMA.gradoMinHA)
+    return {ok:false, msg:`Grado del hormigón: ${clave} existe, pero no se permite en hormigón armado (${NORMA.citaGradoMin}: grado mínimo G17). Use uno de: ${validosHA}.`};
+  return {ok:true, grado:clave, fc:NORMA.grados[clave]};
+}
+
+/* ===================== validación completa ===================== */
+// Devuelve {datos, errores:[{campo,msg}], avisos:[{campo,msg}]}
+function validar(entrada){
+  const errores = [], avisos = [];
+  const E = (campo, msg) => errores.push({campo, msg});
+  const W = (campo, msg) => avisos.push({campo, msg});
+  const datos = {};
+
+  // --- N ---
+  let N = null;
+  const rN = leerNumero(entrada.N);
+  if (!rN.ok) E("N", `Número de pisos N: ${rN.msg}.`);
+  else if (!Number.isInteger(rN.v)) E("N", `Número de pisos N: debe ser un número entero (escribió ${entrada.N}).`);
+  else if (rN.v < 1 || rN.v > N_MAX) E("N", `Número de pisos N: debe estar entre 1 y ${N_MAX} (escribió ${rN.v}).`);
+  else N = rN.v;
+  datos.N = N;
+
+  // --- grado ---
+  const rG = leerGrado(entrada.G);
+  if (!rG.ok) E("G", rG.msg); else { datos.grado = rG.grado; datos.fc = rG.fc; }
+
+  // --- a ---
+  const ra = leerNumero(entrada.a);
+  if (!ra.ok) E("a", `Lado de la columna a: ${ra.msg}.`);
+  else if (ra.v <= 0) E("a", `Lado de la columna a: debe ser mayor que 0 (escribió ${fmtAuto(ra.v)} cm).`);
+  else {
+    datos.a_cm = ra.v;
+    if (ra.v < 20 || ra.v > 150)
+      W("a", `Lado de la columna a = ${fmtAuto(ra.v)} cm es poco usual (se espera entre 20 y 150 cm). Revise que esté en centímetros.`);
+  }
+
+  // --- beta ---
+  const sb = String(entrada.beta).trim();
+  if (sb === "") { datos.beta = 1.0; W("beta", "β estaba vacío; se usa β = 1,0 (sección bruta)."); }
+  else {
+    const rb = leerNumero(sb);
+    if (!rb.ok) E("beta", `Factor β: ${rb.msg}.`);
+    else if (rb.v <= 0) E("beta", `Factor β: debe ser mayor que 0 (escribió ${fmtAuto(rb.v)}).`);
+    else {
+      datos.beta = rb.v;
+      if (rb.v > 1) W("beta", `β = ${fmtAuto(rb.v)} es mayor que 1: la inercia supera a la de la sección bruta.`);
+    }
+  }
+
+  // --- vectores ---
+  const defs = [
+    {campo:"h", nombre:"Altura h", unidad:"m",  entero:false},
+    {campo:"n", nombre:"Número de columnas n", unidad:"", entero:true},
+    {campo:"m", nombre:"Masa m", unidad:"t", entero:false}
+  ];
+  for (const d of defs){
+    const r = leerVector(entrada[d.campo]);
+    r.errores.forEach(msg => E(d.campo, `${d.nombre}: ${msg}.`));
+    if (r.errores.length) continue;
+    const v = r.valores;
+    let bien = true;
+    v.forEach((x, i) => {
+      const piso = `piso ${i+1}`;
+      if (x < 0)      { E(d.campo, `${d.nombre}, ${piso}: el valor ${fmtAuto(x)} es negativo; debe ser mayor que 0.`); bien = false; }
+      else if (x === 0){ E(d.campo, `${d.nombre}, ${piso}: el valor es 0; debe ser mayor que 0.`); bien = false; }
+      else if (d.entero && !Number.isInteger(x)) { E(d.campo, `${d.nombre}, ${piso}: debe ser un número entero de columnas (escribió ${fmtAuto(x)}).`); bien = false; }
+    });
+    if (N !== null && v.length !== N){
+      const dif = v.length < N
+        ? (N - v.length === 1 ? `falta 1 (el del piso ${N})` : `faltan ${N - v.length} (los de los pisos ${v.length+1} a ${N})`)
+        : (v.length - N === 1 ? "sobra 1" : `sobran ${v.length - N}`);
+      E(d.campo, `${d.nombre}: escribió ${v.length} valor${v.length===1?"":"es"}, pero N = ${N}; ${dif}.`);
+      bien = false;
+    }
+    if (bien) datos[d.campo] = v;
+  }
+  if (datos.h) datos.h.forEach((x,i) => {
+    if (x < 2 || x > 8) W("h", `Altura del piso ${i+1} = ${fmtAuto(x)} m es poco usual (se espera entre 2 y 8 m). Revise que esté en metros.`);
+  });
+
+  // --- normas ---
+  if (!entrada.normas || entrada.normas.length === 0)
+    E("normas", "Normas: marque al menos una norma para analizar.");
+  datos.normas = entrada.normas || [];
+
+  // --- modos a considerar ---
+  const sm = String(entrada.modos ?? "").trim();
+  if (sm === "") datos.modos = N;            // null si N es inválido
+  else {
+    const rm = leerNumero(sm);
+    if (!rm.ok) E("modos", `Modos a considerar: ${rm.msg}.`);
+    else if (!Number.isInteger(rm.v) || rm.v < 1) E("modos", `Modos a considerar: debe ser un entero mayor o igual a 1 (escribió ${sm}).`);
+    else if (N !== null && rm.v > N) E("modos", `Modos a considerar: no puede ser mayor que N = ${N} (escribió ${rm.v}). Déjelo vacío para usar todos.`);
+    else datos.modos = rm.v;
+  }
+
+  // --- selecciones (vienen de listas cerradas, pero se revisan igual) ---
+  if (!["1","2","3"].includes(String(entrada.zona))) E("zona", "Zona sísmica: elija 1, 2 o 3.");
+  else datos.zona = Number(entrada.zona);
+  if (!["a","b","c","d"].includes(entrada.suelo)) E("suelo", "Tipo de suelo: elija un caso entre a y d.");
+  else datos.suelo = entrada.suelo;
+  if (!["I","II","III","IV"].includes(entrada.cat)) E("cat", "Categoría de ocupación: elija I, II, III o IV.");
+  else datos.cat = entrada.cat;
+
+  return {datos, errores, avisos};
+}
+
+/* =====================================================================
+   ETAPA 2 – PROPIEDADES Y ANÁLISIS MODAL
+   Unidades: kN, m, t (1 t = 1 kN·s²/m). Ec se ingresa en MPa (= 1000 kN/m²).
+   ===================================================================== */
+const G_GRAV = 9.81;   // m/s². Coherente con g = 981 cm/s² del D.S. 117, Art. 13 (fila 1.2). Solo para P = Σm·g.
+let ULTIMO = null;     // últimos resultados (para etapas siguientes)
+
+function propiedades(d){
+  const N = d.N;
+  const Ec_MPa = 4700 * Math.sqrt(d.fc);           // ACI 318S-08 8.5.1 / ACI 318-19 19.2.2.1(b) (filas 12.4, 12.5)
+  const Ec = Ec_MPa * 1000;                         // kN/m²
+  const a = d.a_cm / 100;                           // m
+  const I = d.beta * Math.pow(a, 4) / 12;           // m⁴
+  const k = d.h.map((h, i) => d.n[i] * 12 * Ec * I / Math.pow(h, 3));   // kN/m
+  const M = zeros(N, N), K = zeros(N, N);
+  for (let i = 0; i < N; i++){
+    M[i][i] = d.m[i];
+    K[i][i] = k[i] + (i + 1 < N ? k[i + 1] : 0);
+    if (i + 1 < N){ K[i][i + 1] = -k[i + 1]; K[i + 1][i] = -k[i + 1]; }
+  }
+  const masaTotal = d.m.reduce((s, x) => s + x, 0);   // t
+  const P = masaTotal * G_GRAV;                         // kN
+  const alturas = []; d.h.reduce((s, x, i) => (alturas[i] = s + x), 0);  // cota de cada piso [m]
+  return {N, fc:d.fc, grado:d.grado, Ec_MPa, Ec, a, a_cm:d.a_cm, beta:d.beta, I,
+          h:d.h.slice(), n:d.n.slice(), m:d.m.slice(), k, M, K, masaTotal, P, alturas};
+}
+
+/* ---------- álgebra lineal mínima ---------- */
+function zeros(r, c){ return Array.from({length:r}, () => new Array(c).fill(0)); }
+function transp(A){ return A[0].map((_, j) => A.map(f => f[j])); }
+function mult(A, B){
+  const r = A.length, c = B[0].length, m = B.length, C = zeros(r, c);
+  for (let i = 0; i < r; i++) for (let k = 0; k < m; k++){
+    const a = A[i][k]; if (a === 0) continue;
+    for (let j = 0; j < c; j++) C[i][j] += a * B[k][j];
+  }
+  return C;
+}
+// Cholesky: M = L·Lᵀ (L triangular inferior)
+function cholesky(M){
+  const n = M.length, L = zeros(n, n);
+  for (let j = 0; j < n; j++){
+    let s = M[j][j];
+    for (let k = 0; k < j; k++) s -= L[j][k] * L[j][k];
+    if (!(s > 0)) throw new Error("La matriz de masas no es definida positiva (revise que todas las masas sean mayores que 0).");
+    L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){
+      let t = M[i][j];
+      for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k];
+      L[i][j] = t / L[j][j];
+    }
+  }
+  return L;
+}
+// Inversa de una matriz triangular inferior
+function invTriInf(L){
+  const n = L.length, X = zeros(n, n);
+  for (let j = 0; j < n; j++){
+    X[j][j] = 1 / L[j][j];
+    for (let i = j + 1; i < n; i++){
+      let s = 0;
+      for (let k = j; k < i; k++) s -= L[i][k] * X[k][j];
+      X[i][j] = s / L[i][i];
+    }
+  }
+  return X;
+}
+// Jacobi cíclico para matriz simétrica A: devuelve {valores, vectores (columnas)}
+function jacobi(A0){
+  const n = A0.length, A = A0.map(f => f.slice()), V = zeros(n, n);
+  for (let i = 0; i < n; i++) V[i][i] = 1;
+  let barridos = 0;
+  const escala = Math.max(...A.map((f, i) => Math.abs(f[i]))) || 1;
+  for (; barridos < 100; barridos++){
+    let off = 0;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
+    if (Math.sqrt(off) <= 1e-15 * escala) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){
+      if (A[p][q] === 0) continue;
+      const theta = (A[q][q] - A[p][p]) / (2 * A[p][q]);
+      const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){            // columnas p, q
+        const akp = A[k][p], akq = A[k][q];
+        A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq;
+      }
+      for (let k = 0; k < n; k++){            // filas p, q
+        const apk = A[p][k], aqk = A[q][k];
+        A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk;
+      }
+      for (let k = 0; k < n; k++){
+        const vkp = V[k][p], vkq = V[k][q];
+        V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq;
+      }
+    }
+  }
+  if (barridos >= 100) throw new Error("El método de Jacobi no convergió en 100 barridos.");
+  return {valores: A.map((f, i) => f[i]), vectores: V, barridos};
+}
+
+// Resuelve K φ = ω² M φ con Cholesky (M = L Lᵀ) + Jacobi sobre A = L⁻¹ K L⁻ᵀ.
+function analisisModal(p, modosConsiderar){
+  const N = p.N;
+  const L = cholesky(p.M), Li = invTriInf(L);
+  const A = mult(mult(Li, p.K), transp(Li));
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++){ const v = (A[i][j] + A[j][i]) / 2; A[i][j] = v; A[j][i] = v; }
+  const jac = jacobi(A);
+  const orden = jac.valores.map((v, i) => i).sort((x, y) => jac.valores[x] - jac.valores[y]);
+  const LiT = transp(Li);
+  const Phi = zeros(N, N), w2 = [];
+  orden.forEach((col, j) => {
+    w2.push(jac.valores[col]);
+    const psi = jac.vectores.map(f => f[col]);
+    const phi = LiT.map(f => f.reduce((s, x, k) => s + x * psi[k], 0));   // φ = L⁻ᵀ ψ
+    const signo = phi[N - 1] < 0 ? -1 : 1;                                // techo positivo
+    for (let i = 0; i < N; i++) Phi[i][j] = signo * phi[i];
+  });
+  if (w2.some(x => !(x > 0))) throw new Error("Se obtuvo una frecuencia nula o negativa: la matriz de rigidez no es definida positiva.");
+  const w = w2.map(Math.sqrt), f = w.map(x => x / (2 * Math.PI)), T = w.map(x => 2 * Math.PI / x);
+  // Γn = φnᵀ M 1 ;  M*n = Γn²  (con φᵀMφ = 1)
+  const Gam = [], Mst = [];
+  for (let j = 0; j < N; j++){
+    let g = 0; for (let i = 0; i < N; i++) g += Phi[i][j] * p.m[i];
+    Gam.push(g); Mst.push(g * g);
+  }
+  const pct = Mst.map(x => 100 * x / p.masaTotal);
+  const pctAc = []; pct.reduce((s, x, i) => (pctAc[i] = s + x), 0);
+  const nc = modosConsiderar || N;
+  const n90 = pctAc.findIndex(x => x >= 90 - 1e-9) + 1;   // n.º mínimo de modos para llegar al 90 %
+  const pctConsiderado = pctAc[nc - 1];
+  // T*: período del modo con mayor masa traslacional equivalente (Of.96 6.3.5.3; 2026 6.3.4.3)
+  let iStar = 0; Mst.forEach((x, i) => { if (x > Mst[iStar]) iStar = i; });
+  // Comprobaciones internas
+  const PhiT = transp(Phi);
+  const PtMP = mult(mult(PhiT, p.M), Phi), PtKP = mult(mult(PhiT, p.K), Phi);
+  let errM = 0, errK = 0;
+  const w2max = Math.max(...w2);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
+    errM = Math.max(errM, Math.abs(PtMP[i][j] - (i === j ? 1 : 0)));
+    errK = Math.max(errK, Math.abs(PtKP[i][j] - (i === j ? w2[i] : 0)) / w2max);
+  }
+  const sumMst = Mst.reduce((s, x) => s + x, 0);
+  const errMasa = Math.abs(sumMst - p.masaTotal) / p.masaTotal;
+  return {N, w2, w, f, T, Phi, Gam, Mst, pct, pctAc, nc, n90, pctConsiderado, iStar, Tstar:T[iStar],
+          PtMP, PtKP, errM, errK, sumMst, errMasa, barridos:jac.barridos};
+}
+
+/* ---------- presentación etapa 2 ---------- */
+const TOL = 1e-8;
+function tablaMatriz(A, dec, titulo){
+  const N = A.length;
+  let h = `<div class="tablewrap"><table><tr><th>${titulo}</th>${A.map((_, j) => `<th>${j+1}</th>`).join("")}</tr>`;
+  A.forEach((f, i) => { h += `<tr><th>${i+1}</th>${f.map(x => `<td>${dec === null ? fmtAuto(x) : fmt(x, dec)}</td>`).join("")}</tr>`; });
+  return h + "</table></div>";
+}
+function okBadge(ok){ return ok ? '<span style="color:var(--ok);font-weight:600">✓ cumple</span>' : '<span style="color:var(--err);font-weight:600">✗ no cumple</span>'; }
+
+function htmlPropiedades(p){
+  let h = `<h3 class="sec">a) Propiedades del modelo</h3>
+  <div class="tablewrap"><table>
+   <tr><th class="l">Propiedad</th><th>Valor</th><th class="l">Unidad</th><th class="l">Origen</th></tr>
+   <tr><td class="l">f'c (${p.grado})</td><td>${fmt(p.fc,1)}</td><td class="l">MPa</td><td class="l small">NCh170:2016, Tabla 1</td></tr>
+   <tr><td class="l">E<sub>c</sub> = 4700·√f'c</td><td>${fmt(p.Ec_MPa,1)}</td><td class="l">MPa</td><td class="l small">ACI 318S-08 8.5.1 (vía D.S. 60) · ACI 318-19 19.2.2.1(b) (vía NCh430:2026)</td></tr>
+   <tr><td class="l">E<sub>c</sub></td><td>${fmtAuto(p.Ec)}</td><td class="l">kN/m²</td><td class="l small">1 MPa = 1000 kN/m²</td></tr>
+   <tr><td class="l">a</td><td>${fmt(p.a,3)}</td><td class="l">m</td><td class="l small">${fmtAuto(p.a_cm)} cm / 100</td></tr>
+   <tr><td class="l">β</td><td>${fmtAuto(p.beta)}</td><td class="l">–</td><td class="l small">dato</td></tr>
+   <tr><td class="l">I = β·a⁴/12</td><td>${p.I.toExponential(5).replace(".",",")}</td><td class="l">m⁴</td><td class="l small">por columna</td></tr>
+   <tr><td class="l">Masa total Σm<sub>i</sub></td><td>${fmt(p.masaTotal,3)}</td><td class="l">t</td><td class="l small"></td></tr>
+   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmt(p.P,2)}</td><td class="l">kN</td><td class="l small">g = 9,81 m/s²</td></tr>
+  </table></div>
+  <h4>Rigidez de cada piso: k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³</h4>
+  <div class="tablewrap"><table><tr><th>Piso</th><th>Cota [m]</th><th>h<sub>i</sub> [m]</th><th>n<sub>i</sub> [–]</th><th>m<sub>i</sub> [t]</th><th>k<sub>i</sub> [kN/m]</th></tr>`;
+  for (let i = p.N - 1; i >= 0; i--)
+    h += `<tr><td>${i+1}</td><td>${fmt(p.alturas[i],2)}</td><td>${fmt(p.h[i],2)}</td><td>${p.n[i]}</td><td>${fmt(p.m[i],3)}</td><td>${fmt(p.k[i],1)}</td></tr>`;
+  h += `</table></div>
+  <details><summary>Ver matrices M [t] y K [kN/m]</summary>
+   <h4>Matriz de masas M [t] (diagonal)</h4>${tablaMatriz(p.M, 3, "M")}
+   <h4>Matriz de rigidez K [kN/m] (tridiagonal, modelo de corte)</h4>${tablaMatriz(p.K, 1, "K")}
+  </details>`;
+  return h;
+}
+
+function htmlModal(p, r){
+  const N = r.N;
+  let h = `<h3 class="sec">b) Análisis modal</h3>
+  <p class="small">K φ = ω² M φ resuelto con Cholesky (M = L·Lᵀ) y Jacobi sobre L⁻¹·K·L⁻ᵀ (${r.barridos} barrido${r.barridos===1?"":"s"}).
+  Φ normalizada con ΦᵀMΦ = I; signo elegido para que el techo sea positivo. Modos considerados: ${r.nc} de ${N}.</p>
+  <div class="tablewrap"><table>
+   <tr><th>Modo n</th><th>ω<sub>n</sub> [rad/s]</th><th>f<sub>n</sub> [Hz]</th><th>T<sub>n</sub> [s]</th><th>Γ<sub>n</sub> [t<sup>½</sup>]</th><th>M*<sub>n</sub> [t]</th><th>M*<sub>n</sub>/Σm [%]</th><th>% acumulado</th><th>¿Se considera?</th></tr>`;
+  for (let j = 0; j < N; j++){
+    const est = j === r.iStar ? ' style="background:var(--acc-soft)"' : "";
+    h += `<tr${est}><td>${j+1}${j === r.iStar ? " (T*)" : ""}</td><td>${fmt(r.w[j],4)}</td><td>${fmt(r.f[j],4)}</td><td>${fmt(r.T[j],4)}</td>
+      <td>${fmt(r.Gam[j],4)}</td><td>${fmt(r.Mst[j],4)}</td><td>${fmt(r.pct[j],2)}</td><td>${fmt(r.pctAc[j],2)}</td><td>${j < r.nc ? "sí" : "no"}</td></tr>`;
+  }
+  h += `</table></div>
+  <p><b>T* = ${fmt(r.Tstar,4)} s</b> (modo ${r.iStar+1}, el de mayor masa traslacional equivalente M*<sub>n</sub>).
+   Masa de los modos considerados: <b>${fmt(r.pctConsiderado,2)} %</b> ${r.pctConsiderado >= 90 - 1e-9 ? okBadge(true) + " (≥ 90 %)" : '<span style="color:var(--err);font-weight:600">✗ menor que 90 %</span>'}
+   · Número mínimo de modos para llegar al 90 %: <b>${r.n90}</b>.</p>
+  <h4>Matriz modal Φ normalizada (columna n = modo n; fila i = piso i) [1/√t]</h4>
+  <div class="tablewrap"><table><tr><th>Piso</th>${r.w.map((_, j) => `<th>φ<sub>${j+1}</sub></th>`).join("")}</tr>`;
+  for (let i = N - 1; i >= 0; i--) h += `<tr><td>${i+1}</td>${r.Phi[i].map(x => `<td>${fmt(x,5)}</td>`).join("")}</tr>`;
+  h += `</table></div>
+  <h4>Comprobaciones internas</h4>
+  <div class="tablewrap"><table>
+   <tr><th class="l">Comprobación</th><th class="l">Resultado</th><th>Error máximo</th><th>Estado</th></tr>
+   <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${r.errM.toExponential(2).replace(".",",")}</td><td>${okBadge(r.errM < TOL)}</td></tr>
+   <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${r.errK.toExponential(2).replace(".",",")}</td><td>${okBadge(r.errK < TOL)}</td></tr>
+   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,6)} t frente a ${fmt(p.masaTotal,6)} t</td><td>${r.errMasa.toExponential(2).replace(".",",")}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
+  </table></div>
+  <details><summary>Ver ΦᵀMΦ y ΦᵀKΦ completas</summary>
+   <h4>ΦᵀMΦ [–]</h4>${tablaMatriz(r.PtMP, null, "")}
+   <h4>ΦᵀKΦ [rad²/s²] (diagonal = ω²<sub>n</sub>)</h4>${tablaMatriz(r.PtKP, null, "")}
+  </details>`;
+  return h;
+}
+
+/* =====================================================================
+   ETAPA 3 – ESPECTROS POR NORMA
+   Todos los valores vienen de parametros_normativos.md (la fila se indica
+   en cada cita). g = 981 cm/s² (D.S. 117 Art. 13, fila 1.2) para pasar de g a cm/s².
+   ===================================================================== */
+const G_CM = 981;   // cm/s²
+const SUELO_CASO = {   // equivalencia del enunciado 1.2
+  of96:  {a:"I", b:"II", c:"III", d:"III"},
+  ds117: {a:"I", b:"II", c:"III", d:"III"},
+  n2026: {a:"A", b:"B", c:"C", d:"D"}
+};
+const DATOS_NORMA = {
+  of96: {
+    nombre: "NCh433 Of.96",
+    A0: {1:0.20, 2:0.30, 3:0.40},
+    citaA0: "NCh433 Of.96, 6.2.3.2, Tabla 6.2 (fila 1.1)",
+    I: {I:0.6, II:1.0, III:1.2, IV:1.2},
+    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1 (fila 2.1; categorías I–IV por decisión del grupo)",
+    suelo: {   // S, T0 [s], T' [s], n, p
+      I:  {S:0.90, T0:0.15, Tp:0.20, n:1.00, p:2.0},
+      II: {S:1.00, T0:0.30, Tp:0.35, n:1.33, p:1.5},
+      III:{S:1.20, T0:0.75, Tp:0.85, n:1.80, p:1.0}
+    },
+    citaSuelo: "NCh433 Of.96, Tabla 6.3 (fila 3.1)",
+    R:7, R0:11,
+    citaR: "NCh433 Of.96, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.1)",
+    citaRst: "NCh433 Of.96, 6.3.5.3, ec. 6-10 (fila 6.1)",
+    citaSa: "NCh433 Of.96, 6.3.5.1 ec. 6-8 y 6.3.5.2 ec. 6-9 (fila 4.1): Sa = I·A0·α/R* (sin S)",
+    citaSd: "Of.96 no define Sd (fila 7.1). Se usa Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)",
+    tieneSde: false
+  },
+  ds117: {
+    nombre: "D.S. N°117",
+    A0: {1:0.20, 2:0.30, 3:0.40},
+    Z:  {1:0.50, 2:0.75, 3:1.00},
+    citaA0: "D.S. 117, Art. 14, tabla «Valor de la aceleración efectiva A0 y del factor Z» (fila 1.2)",
+    I: {I:0.6, II:1.0, III:1.2, IV:1.2},
+    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1, supletoria (D.S. 117 Art. 1° y Art. 12) (fila 2.2)",
+    suelo: {   // tabla 1: S, T0, T', n ; tabla 2: Ta, Tb, Tc, Td [s], αAA, αVV, αDD (×Z), p
+      I:  {S:0.90, T0:0.15, Tp:0.20, n:0.85, Ta:0, Tb:0.13, Tc:0.22, Td:2.53, aAA:1087, aVV:51.5,  aDD:25.0, p:0.8},
+      II: {S:1.00, T0:0.30, Tp:0.35, n:0.70, Ta:0, Tb:0.20, Tc:0.32, Td:2.02, aAA:1099, aVV:88.0,  aDD:37.5, p:0.6},
+      III:{S:1.20, T0:0.75, Tp:0.85, n:0.80, Ta:0, Tb:0.37, Tc:0.68, Td:1.75, aAA:1142, aVV:144.0, aDD:50.0, p:0.6}
+    },
+    citaSuelo: "D.S. 117, Art. 14, tablas de parámetros del suelo y del espectro (fila 3.2)",
+    R:7, R0:11,
+    citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.2)",
+    citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10, con T0 de la tabla del D.S. 117 Art. 14 (fila 6.2)",
+    citaSa: "D.S. 117, Art. 12 ec. 9, Art. 13 (figura) y Art. 14 (fila 4.2): Sa = Sae/(R*/I); primer tramo lineal de A0 a αAA (decisión A6)",
+    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7). Sde elástico (Art. 4 y 9, fila 7.2) solo informativo",
+    tieneSde: true
+  },
+  n2026: {
+    nombre: "NCh433:2026",
+    A0: {1:0.20, 2:0.30, 3:0.40},
+    citaA0: "NCh433:2026, 6.2.3.2, Tabla 7 (fila 1.3)",
+    I: {I:0.6, II:1.0, III:1.2, IV:1.2},
+    citaI: "NCh433:2026, 4.3.1, Tablas 3 y 6 (fila 2.3)",
+    suelo: {
+      A: {S:0.90, T0:0.15, Tp:0.20, n:1.00, p:2.0},
+      B: {S:1.00, T0:0.30, Tp:0.35, n:1.33, p:1.5},
+      C: {S:1.05, T0:0.40, Tp:0.45, n:1.40, p:1.6},
+      D: {S:1.20, T0:0.75, Tp:0.85, n:1.80, p:1.0}
+    },
+    citaSuelo: "NCh433:2026, Tabla 8 (fila 3.3)",
+    R:7, R0:11,
+    citaR: "NCh433:2026, 5.7.1, Tabla 5, «Marcos especiales de hormigón vaciado en sitio», fila a) (fila 5.3)",
+    citaRst: "NCh433:2026, 6.3.4.3, ec. 10 (fila 6.3)",
+    citaSa: "NCh433:2026, 6.3.4.1 ec. 8 y 6.3.4.2 ec. 9 (fila 4.3): Sa = I·S·A0·α/R* (con S)",
+    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7). Sde elástico con Cd* (6.3.4.4 ec. 11, Tabla 10; filas 7.3 y 3.4) solo informativo",
+    tieneSde: true
+  }
+};
+
+// α de Of.96 (ec. 6-9) y NCh433:2026 (ec. 9)
+function alfaNCh(T, T0, p){ const r = T / T0; return (1 + 4.5 * Math.pow(r, p)) / (1 + Math.pow(r, 3)); }
+
+// Sae del D.S. 117 [cm/s²] (figura del Art. 13; αAA, αVV, αDD ya multiplicados por Z)
+function saeDS117(T, s, A0cm){
+  if (T <= s.Ta) return A0cm;
+  if (T <= s.Tb) return A0cm + (s.aAA - A0cm) * (T - s.Ta) / (s.Tb - s.Ta);   // decisión A6
+  if (T <= s.Tc) return s.aAA;
+  if (T <= s.Td) return 2 * Math.PI / Math.pow(T, s.p) * s.aVV;
+  return 4 * Math.PI * Math.PI / (T * T) * s.aDD;
+}
+function tramoDS117(T, s){
+  if (T <= s.Tb) return "Ta–Tb (lineal)";
+  if (T <= s.Tc) return "Tb–Tc (meseta αAA)";
+  if (T <= s.Td) return "Tc–Td (2π·αVV/T^p)";
+  return "T > Td (4π²·αDD/T²)";
+}
+// Cd* de NCh433:2026, Tabla 10 (fila 3.4). Devuelve null si Tn > 5 s (no definido).
+function cdStar2026(T, suelo){
+  const T2 = T * T;
+  switch (suelo){
+    case "A": if (T <= 0.23) return 1.0; if (T <= 2.52) return -0.055*T2 + 0.36*T + 0.92; if (T <= 5.00) return 0.08*T2 - 0.9*T + 3.24; return null;
+    case "B": if (T <= 0.47) return 1.0; if (T <= 2.02) return 0.95*T + 0.55; if (T <= 5.00) return 0.065*T2 - 0.75*T + 3.72; return null;
+    case "C": if (T <= 0.65) return 1.0; if (T <= 2.02) return 0.57*T + 0.63; if (T <= 5.00) return 0.055*T2 - 0.63*T + 2.83; return null;
+    case "D": if (T <= 0.90) return 1.0; if (T <= 1.75) return 1.1*T; if (T <= 5.00) return 1.93; return null;
+  }
+  return null;
+}
+
+// Construye el espectro de una norma para los datos dados. Devuelve un objeto con
+// parámetros y funciones Sa_g(T), Sd_cm(T), forma(T), Sde_cm(T).
+function espectroNorma(clave, datos, Tstar){
+  const D = DATOS_NORMA[clave];
+  const tipoSuelo = SUELO_CASO[clave][datos.suelo];
+  const s0 = D.suelo[tipoSuelo];
+  const A0 = D.A0[datos.zona];          // [g]
+  const I = D.I[datos.cat];
+  const Rst = 1 + Tstar / (0.10 * s0.T0 + Tstar / D.R0);
+  const e = {clave, nombre:D.nombre, tipoSuelo, A0, I, R:D.R, R0:D.R0, Tstar, Rst, suelo:s0, D};
+  const k = T => T * T / (4 * Math.PI * Math.PI);
+  if (clave === "ds117"){
+    const Z = D.Z[datos.zona];
+    const s = Object.assign({}, s0, {aAA:s0.aAA*Z, aVV:s0.aVV*Z, aDD:s0.aDD*Z});
+    e.Z = Z; e.sueloZ = s;
+    e.forma  = T => saeDS117(T, s, A0 * G_CM);            // Sae [cm/s²]
+    e.formaNombre = "Sae [cm/s²]";
+    e.Sa_g   = T => e.forma(T) * I / Rst / G_CM;          // Sa = Sae/(R*/I)
+    e.Sde_cm = T => k(T) * e.forma(T);                    // elástico
+    e.tramo  = T => tramoDS117(T, s);
+  } else if (clave === "of96"){
+    e.forma  = T => alfaNCh(T, s0.T0, s0.p);
+    e.formaNombre = "α [–]";
+    e.Sa_g   = T => I * A0 * e.forma(T) / Rst;
+    e.Sde_cm = null;
+  } else {
+    e.forma  = T => alfaNCh(T, s0.T0, s0.p);
+    e.formaNombre = "α [–]";
+    e.Sa_g   = T => I * s0.S * A0 * e.forma(T) / Rst;
+    e.Cd     = T => cdStar2026(T, tipoSuelo);
+    e.Sde_cm = T => { const c = e.Cd(T); return c === null ? null : k(T) * e.forma(T) * A0 * G_CM * c; };
+  }
+  e.Sd_cm = T => e.Sa_g(T) * G_CM * k(T);                 // decisión A7
+  return e;
+}
+
+function espectros(datos, modal){
+  return datos.normas.map(cl => {
+    const e = espectroNorma(cl, datos, modal.Tstar);
+    e.modos = modal.T.map((T, j) => ({
+      n: j + 1, T, forma: e.forma(T), Sa: e.Sa_g(T), Sd: e.Sd_cm(T),
+      Sde: e.Sde_cm ? e.Sde_cm(T) : null, Cd: e.Cd ? e.Cd(T) : null,
+      tramo: e.tramo ? e.tramo(T) : null
+    }));
+    return e;
+  });
+}
+
+function htmlEspectros(esp, modal){
+  let h = `<h3 class="sec">c) Parámetros espectrales por norma</h3>
+  <p class="small">R* se calcula con T* = ${fmt(modal.Tstar,4)} s (modo ${modal.iStar+1}).
+  El desplazamiento espectral usado en la respuesta es Sd = Sa·g·Tn²/(4π²) con el Sa <b>reducido</b> por R* (decisión A7 del grupo); g = 981 cm/s².
+  El Sde elástico del D.S. 117 y de NCh433:2026 se muestra solo como información.</p>`;
+  for (const e of esp){
+    const s = e.suelo, D = e.D;
+    h += `<h4>${e.nombre}</h4><div class="tablewrap"><table>
+     <tr><th class="l">Parámetro</th><th>Valor</th><th class="l">Fuente</th></tr>
+     <tr><td class="l">Zona / A0</td><td>Zona ${ULTIMO_DATOS.zona} · ${fmt(e.A0,2)} g</td><td class="l small">${D.citaA0}</td></tr>
+     ${e.Z !== undefined ? `<tr><td class="l">Z</td><td>${fmt(e.Z,2)}</td><td class="l small">${D.citaA0}</td></tr>` : ""}
+     <tr><td class="l">Suelo (caso ${ULTIMO_DATOS.suelo})</td><td>Tipo ${e.tipoSuelo}</td><td class="l small">Equivalencia del enunciado 1.2</td></tr>
+     <tr><td class="l">S · T0 · T' · n</td><td>${fmt(s.S,2)} · ${fmt(s.T0,2)} s · ${fmt(s.Tp,2)} s · ${fmt(s.n,2)}</td><td class="l small">${D.citaSuelo}${e.clave==="of96" ? " · S no entra en Sa (solo en Cmáx)" : ""}</td></tr>
+     ${e.clave === "ds117"
+       ? `<tr><td class="l">Ta · Tb · Tc · Td</td><td>${fmt(s.Ta,2)} · ${fmt(s.Tb,2)} · ${fmt(s.Tc,2)} · ${fmt(s.Td,2)} s</td><td class="l small">${D.citaSuelo}</td></tr>
+          <tr><td class="l">αAA · αVV · αDD (×Z) · p</td><td>${fmt(e.sueloZ.aAA,2)} · ${fmt(e.sueloZ.aVV,3)} · ${fmt(e.sueloZ.aDD,3)} · ${fmt(s.p,1)}</td><td class="l small">${D.citaSuelo} (αAA en cm/s²; p es el exponente del tramo de velocidad)</td></tr>`
+       : `<tr><td class="l">p</td><td>${fmt(s.p,1)}</td><td class="l small">${D.citaSuelo}</td></tr>`}
+     <tr><td class="l">I (categoría ${ULTIMO_DATOS.cat})</td><td>${fmt(e.I,1)}</td><td class="l small">${D.citaI}</td></tr>
+     <tr><td class="l">R · R0</td><td>${e.R} · ${e.R0}</td><td class="l small">${D.citaR}</td></tr>
+     <tr><td class="l">T*</td><td>${fmt(e.Tstar,4)} s</td><td class="l small">modo de mayor masa traslacional equivalente</td></tr>
+     <tr><td class="l">R* = 1 + T*/(0,10·T0 + T*/R0)</td><td>${fmt(e.Rst,4)}</td><td class="l small">${D.citaRst}</td></tr>
+     <tr><td class="l">Espectro</td><td colspan="2" class="l small">${D.citaSa}. ${D.citaSd}.</td></tr>
+    </table></div>
+    <div class="tablewrap" style="margin-top:8px"><table>
+     <tr><th>Modo</th><th>T<sub>n</sub> [s]</th>${e.clave==="ds117" ? "<th>Tramo</th>" : ""}<th>${e.formaNombre}</th><th>Sa(T<sub>n</sub>) [g]</th><th>Sd(T<sub>n</sub>) [cm]<br><span class="small">reducido, se usa</span></th>
+     ${e.clave==="n2026" ? "<th>Cd* [–]</th>" : ""}${e.D.tieneSde ? '<th>Sde(T<sub>n</sub>) [cm]<br><span class="small">elástico, informativo</span></th>' : ""}</tr>`;
+    for (const m of e.modos){
+      const fuera = m.n > modal.nc ? ' style="color:var(--muted)"' : "";
+      h += `<tr${fuera}><td>${m.n}${m.n > modal.nc ? " (no considerado)" : ""}</td><td>${fmt(m.T,4)}</td>${e.clave==="ds117" ? `<td class="l small">${m.tramo}</td>` : ""}
+        <td>${e.clave==="ds117" ? fmt(m.forma,2) : fmt(m.forma,4)}</td><td>${fmt(m.Sa,5)}</td><td>${fmt(m.Sd,4)}</td>
+        ${e.clave==="n2026" ? `<td>${m.Cd === null ? "no def. (T > 5 s)" : fmt(m.Cd,4)}</td>` : ""}
+        ${e.D.tieneSde ? `<td>${m.Sde === null ? "–" : fmt(m.Sde,4)}</td>` : ""}</tr>`;
+    }
+    h += "</table></div>";
+  }
+  return h;
+}
+let ULTIMO_DATOS = null;
+
+/* ===================== interfaz ===================== */
+function leerFormulario(){
+  return {
+    N: $("N").value, G: $("G").value, a: $("a").value, beta: $("beta").value, modos: $("modos").value,
+    h: $("h").value, n: $("n").value, m: $("m").value,
+    normas: [...document.querySelectorAll("input[name=norma]:checked")].map(c => c.value),
+    zona: $("zona").value, suelo: $("suelo").value, cat: $("cat").value
+  };
+}
+
+function cargar(d){
+  $("N").value = d.N; $("G").value = d.G; $("a").value = d.a; $("beta").value = d.beta; $("modos").value = d.modos || "";
+  $("h").value = d.h; $("n").value = d.n; $("m").value = d.m;
+  document.querySelectorAll("input[name=norma]").forEach(c => c.checked = d.normas.includes(c.value));
+  $("zona").value = d.zona; $("suelo").value = d.suelo; $("cat").value = d.cat;
+  limpiarMensajes(); actualizarEnVivo();
+}
+const EJEMPLO = {N:"5", G:"G25", a:"50", beta:"1,0",
+  h:"3,5 3,0 3,0 3,0 3,0", n:"5*4", m:"60 60 60 60 45",
+  normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
+const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1,0",
+  h:"3,0 3,0", n:"3 3", m:"30 30",
+  normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
+
+function limpiarMensajes(){
+  ["msgErr","msgWarn","msgOk"].forEach(id => { $(id).className = "msgbox"; $(id).innerHTML = ""; });
+  document.querySelectorAll(".field.bad").forEach(f => f.classList.remove("bad"));
+}
+
+function mostrarLista(id, clase, titulo, items){
+  if (!items.length) return;
+  $(id).className = "msgbox " + clase;
+  $(id).innerHTML = `<h3>${titulo}</h3><ul>${items.map(t => "<li>" + esc(t) + "</li>").join("")}</ul>`;
+}
+
+// Conteo en vivo bajo cada vector + vista previa + f'c del grado.
+function actualizarEnVivo(){
+  const rN = leerNumero($("N").value);
+  const N = (rN.ok && Number.isInteger(rN.v) && rN.v >= 1 && rN.v <= N_MAX) ? rN.v : null;
+  const vec = {};
+  for (const c of ["h","n","m"]){
+    const r = leerVector($(c).value);
+    vec[c] = r.errores.length ? null : r.valores;
+    const el = $(c + "_count");
+    if (r.errores.length){ el.style.color = "var(--err)"; el.textContent = "✗ " + r.errores[0]; }
+    else if (N === null){ el.style.color = "var(--muted)"; el.textContent = `${r.valores.length} valor(es) leído(s)`; }
+    else if (r.valores.length === N){ el.style.color = "var(--ok)"; el.textContent = `✓ ${r.valores.length} de ${N} valores`; }
+    else { el.style.color = "var(--err)"; el.textContent = `✗ ${r.valores.length} de ${N} valores`; }
+  }
+  const g = leerGrado($("G").value);
+  $("G_help").innerHTML = g.ok
+    ? `f'c = <b>${g.fc} MPa</b> <span class="small">(${NORMA.citaGrados})</span>`
+    : "Escriba G17, G20, G25, G30… El programa obtiene f'c.";
+  // vista previa
+  const filas = Math.max(N || 0, ...["h","n","m"].map(c => vec[c] ? vec[c].length : 0));
+  if (filas === 0){ $("preview").innerHTML = '<p class="small">Sin datos.</p>'; return; }
+  let html = '<table><tr><th>Piso</th><th>h [m]</th><th>n [–]</th><th>m [t]</th></tr>';
+  for (let i = filas - 1; i >= 0; i--){
+    const cel = c => {
+      if (!vec[c]) return '<td style="color:var(--err)">?</td>';
+      if (i >= vec[c].length) return '<td style="color:var(--err)">falta</td>';
+      return `<td>${fmtAuto(vec[c][i])}</td>`;
+    };
+    const fuera = N !== null && i >= N;
+    html += `<tr${fuera ? ' style="background:var(--err-soft)"' : ""}><td class="l">${i+1}${i===filas-1 && !fuera ? " (techo)" : ""}${i===0?" (base)":""}${fuera?" – sobra":""}</td>${cel("h")}${cel("n")}${cel("m")}</tr>`;
+  }
+  html += "</table><p class='small'>La tabla se muestra con el techo arriba, como el edificio.</p>";
+  $("preview").innerHTML = html;
+}
+
+function calcular(){
+  limpiarMensajes();
+  const {datos, errores, avisos} = validar(leerFormulario());
+  errores.forEach(e => { const f = $("f_" + e.campo); if (f) f.classList.add("bad"); });
+  mostrarLista("msgErr", "err",
+    `Hay ${errores.length} problema${errores.length===1?"":"s"} en los datos. Corríjalo${errores.length===1?"":"s"} y presione otra vez «Validar y calcular».`,
+    errores.map(e => e.msg));
+  mostrarLista("msgWarn", "warn", "Avisos (no impiden el cálculo, pero conviene revisarlos):", avisos.map(e => e.msg));
+  if (errores.length){
+    $("resBody").innerHTML = '<p class="pending">No se calculó: hay errores en los datos.</p>';
+    $("msgErr").scrollIntoView({behavior:"smooth", block:"start"});
+    return null;
+  }
+  $("msgOk").className = "msgbox ok";
+  $("msgOk").innerHTML = "<h3>Datos válidos.</h3>";
+  let props, modal;
+  try {
+    props = propiedades(datos);
+    modal = analisisModal(props, datos.modos);
+    ULTIMO_DATOS = datos;
+    var esp = espectros(datos, modal);
+  } catch (ex) {
+    $("msgOk").className = "msgbox";
+    mostrarLista("msgErr", "err", "No se pudo completar el cálculo:", [ex.message]);
+    $("resBody").innerHTML = '<p class="pending">El cálculo se detuvo por un error numérico.</p>';
+    return null;
+  }
+  if (modal.pctConsiderado < 90 - 1e-9){
+    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 6.3.3; mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: aumente «Modos a considerar».`;
+    $("msgWarn").className = "msgbox warn";
+    $("msgWarn").innerHTML = ($("msgWarn").innerHTML ? $("msgWarn").innerHTML.replace("</ul>", "<li><b>" + esc(extra) + "</b></li></ul>")
+                                                    : "<h3>Avisos:</h3><ul><li><b>" + esc(extra) + "</b></li></ul>");
+  }
+  ULTIMO = {datos, props, modal, esp};
+  $("resBody").innerHTML = resumenDatos(datos) + htmlPropiedades(props) + htmlModal(props, modal) + htmlEspectros(esp, modal) +
+    '<p class="pending">Etapas siguientes: respuesta, verificaciones, gráficos, CSV y memoria de cálculo.</p>';
+  return ULTIMO;
+}
+
+function resumenDatos(d){
+  return `<h3 style="font-size:15px;margin:4px 0 8px">Datos usados</h3>
+  <div class="tablewrap"><table>
+   <tr><th class="l">Dato</th><th class="l">Valor</th></tr>
+   <tr><td class="l">N</td><td class="l">${d.N} pisos</td></tr>
+   <tr><td class="l">Hormigón</td><td class="l">${d.grado} → f'c = ${d.fc} MPa <span class="small">(${NORMA.citaGrados})</span></td></tr>
+   <tr><td class="l">a</td><td class="l">${fmtAuto(d.a_cm)} cm</td></tr>
+   <tr><td class="l">β</td><td class="l">${fmtAuto(d.beta)}</td></tr>
+   <tr><td class="l">Normas</td><td class="l">${d.normas.map(k => NORMAS_NOMBRE[k]).join(", ")}</td></tr>
+   <tr><td class="l">Zona / suelo / categoría</td><td class="l">Zona ${d.zona} · caso ${d.suelo} · categoría ${d.cat}</td></tr>
+  </table></div>`;
+}
+
+// Inicio
+(function init(){
+  $("listaG").innerHTML = Object.keys(NORMA.grados)
+    .filter(g => NORMA.grados[g] >= NORMA.gradoMinHA)
+    .map(g => `<option value="${g}">${g} – f'c = ${NORMA.grados[g]} MPa</option>`).join("");
+  $("btnCalc").addEventListener("click", calcular);
+  $("btnEj").addEventListener("click", () => cargar(EJEMPLO));
+  $("btnEj2").addEventListener("click", () => cargar(EJEMPLO2));
+  $("btnClear").addEventListener("click", () => {
+    cargar({N:"",G:"",a:"",beta:"1,0",modos:"",h:"",n:"",m:"",normas:[],zona:"2",suelo:"b",cat:"II"});
+    $("resBody").innerHTML = '<p class="pending">Presione «Validar y calcular» para ver los resultados.</p>';
+  });
+  ["N","G","h","n","m"].forEach(id => $(id).addEventListener("input", actualizarEnVivo));
+  cargar(EJEMPLO);
+})();
+</script>
+</body>
+</html>

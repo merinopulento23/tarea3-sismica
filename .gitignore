@@ -1,0 +1,12 @@
+# Normas (derechos de autor INN): se mantienen solo en la carpeta local
+01_normas/
+
+# Archivos del sistema y temporales
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+
+# Exportaciones del programa
+tarea3_*.csv

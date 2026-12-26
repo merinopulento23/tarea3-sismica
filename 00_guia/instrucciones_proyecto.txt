@@ -1,0 +1,10 @@
+Proyecto: Tarea 3 Ingeniería Sísmica – programa de análisis modal espectral (edificio plano de marcos de H.A., N pisos).
+
+Reglas para todos los chats:
+- Todo valor normativo debe salir de los PDF de normas del proyecto o de 10_parametros_normativos.md, citando artículo o tabla. Nunca de memoria.
+- No mezclar versiones de norma: NCh433 Of.96, D.S. N°117 y NCh433:2026 son distintas. Cada valor pertenece a una sola.
+- Unidades: kN, m, t (1 t = 1 kN·s²/m). Desplazamientos en cm. Lado de columna a en cm en la entrada.
+- Si falta un dato o hay ambigüedad, preguntar en vez de suponer.
+- Cada error o invención de la IA que se detecte se anota en 40_bitacora_ia.md (qué dijo, valor correcto con cita, cómo se detectó, cómo se corrigió).
+- Al terminar un chat, guardar su resultado en el proyecto con el nombre acordado, reemplazando la versión anterior (una sola versión por archivo).
+- Responder en español.
