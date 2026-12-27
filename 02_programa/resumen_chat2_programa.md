@@ -27,8 +27,9 @@ Nota: el nombre del archivo es `programa.html`, tal como se pidió en el chat; e
 
 1. Abrir `programa.html` con doble clic (Chrome, Edge o Firefox). No necesita internet.
 2. Completar el formulario (viene un ejemplo cargado):
-   - **N** (1 a 15), **grado G** (G17 a G60), **a** [cm], **β** (por defecto 1,0), **modos a considerar** (vacío = todos).
-   - **h** [m], **n** y **m** [t] por piso, **del piso 1 (abajo) al piso N (techo)**, separados por espacio, «;» o salto de línea. Se acepta coma o punto decimal y la notación `5*3,0` (cinco veces 3,0).
+   - **N** (lista de 1 a 15), **grado G** (lista de G17 a G60), **a** [cm], **β** (por defecto 1.0) y **modos de vibrar que se suman** («Todos» por defecto).
+   - **h** [m], **n** y **m** [t]: una casilla por piso, del piso 1 (abajo) al piso N (techo). «Igual en todos» llena la columna completa. También se puede pegar una columna de Excel o una lista (`3.5 3 3 3`, `5*3.0`).
+   - Los decimales van con **punto**; si se escribe una coma, el programa la cambia por punto.
    - **Normas** (una, varias o todas), **zona** 1–3, **caso de suelo** a–d, **categoría** I–IV.
 3. Presionar **Validar y calcular**. Si hay errores, aparecen en rojo arriba y el campo queda marcado.
 4. Leer los resultados, que van en este orden:

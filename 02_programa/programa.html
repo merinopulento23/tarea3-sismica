@@ -127,9 +127,16 @@
   .field.bad .inwrap .suf{background:var(--err-soft)}
   .ubadge{display:inline-block;font-size:11.5px;font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:3px;padding:0 6px;margin-left:4px;vertical-align:1px}
   .field .help code{font-size:12px;padding:0 3px}
+  .gridpisos{width:100%;border-collapse:collapse}
+  .gridpisos th{white-space:nowrap}
+  .gridpisos td{padding:3px 6px}
+  .gridpisos input{border:1px solid #b6bfcc;border-radius:4px;font:inherit;background:#fff;color:var(--ink);width:100%;min-width:70px;box-sizing:border-box;padding:5px 8px;text-align:right;font-variant-numeric:tabular-nums}
+  .gridpisos input.mal{border-color:var(--err);background:var(--err-soft)}
+  .gridpisos input:focus{outline:2px solid #9dbbe6;outline-offset:0;border-color:var(--acc)}
+  #pisosEstado{font-size:12.5px;margin:4px 0 2px}
+  .gridpisos tr.todos td{background:#eef3fa;border-bottom:2px solid #c9d3e1}
+  .gridpisos tr.todos button{padding:3px 9px;font-size:12px;margin-left:6px}
   .pisos2{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:22px;align-items:start}
-  .vecs{display:grid;gap:14px}
-  .vecs textarea{min-height:46px}
   figure.esquema{margin:0;border:1px solid var(--line);border-radius:6px;background:#fbfcfd;padding:8px 10px 6px}
   figure.esquema figcaption{font-size:13px;font-weight:600;margin-bottom:2px}
   ol.pasos{margin:4px 0 10px;padding-left:20px} ol.pasos li{margin:3px 0}
@@ -271,9 +278,9 @@
     <li><b>Lea los resultados.</b> Arriba aparece un resumen; el detalle va de a) a i). Si hay errores, aparecen en un recuadro rojo y el campo queda marcado: corríjalo y vuelva a calcular.</li>
   </ol>
   <div class="formato">
-    <div><b>Valores por piso</b>: del piso 1 (abajo) al piso N (techo), separados por espacio, «;» o salto de línea.</div>
-    <div><b>Decimales</b>: coma o punto, da lo mismo: <code>3,5</code> = <code>3.5</code></div>
-    <div><b>Repetir un valor</b>: cantidad*valor: <code>4*3,0</code> = <code>3,0 3,0 3,0 3,0</code></div>
+    <div><b>Decimales</b>: con punto, por ejemplo <code>3.5</code>. Si escribe una coma, el programa la cambia por punto.</div>
+    <div><b>Datos por piso</b>: una casilla por piso, del piso 1 (abajo) al techo. Con Enter pasa al piso siguiente.</div>
+    <div><b>Pegar varios valores</b>: copie una columna de Excel, o una lista como <code>3.5 3 3 3</code>, y péguela en la casilla del primer piso que corresponda.</div>
   </div>
 </div>
 
@@ -289,14 +296,13 @@
   <div class="grid3">
     <div class="field" id="f_N">
       <label for="N">Número de pisos N</label>
-      <div class="inwrap"><input type="text" id="N" inputmode="numeric"><span class="suf">pisos</span></div>
-      <div class="help">Entero de 1 a 15. Debe coincidir con la cantidad de valores de la sección 2.</div>
+      <select id="N"></select>
+      <div class="help">De 1 a 15 pisos. La sección 2 muestra una fila por piso.</div>
     </div>
     <div class="field" id="f_G">
       <label for="G">Grado del hormigón G <span class="unit">(NCh170:2016)</span></label>
-      <div class="inwrap"><input type="text" id="G" list="listaG" placeholder="ej. G25"><span class="suf">grado</span></div>
-      <datalist id="listaG"></datalist>
-      <div class="help" id="G_help">Escriba G17, G20, G25, G30… El programa obtiene f'c.</div>
+      <select id="G"></select>
+      <div class="help" id="G_help">Elija un grado. El programa obtiene f'c.</div>
     </div>
     <div class="field" id="f_a">
       <label for="a">Lado de la columna a</label>
@@ -305,50 +311,40 @@
     </div>
     <div class="field" id="f_beta">
       <label for="beta">Factor de inercia efectiva β <span class="unit">(opcional)</span></label>
-      <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1,0"><span class="suf">–</span></div>
-      <div class="help">I = β·a⁴/12. 1,0 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
+      <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1.0"><span class="suf">–</span></div>
+      <div class="help">I = β·a⁴/12. 1.0 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
     </div>
     <div class="field" id="f_modos">
-      <label for="modos">Modos a considerar <span class="unit">(opcional)</span></label>
-      <div class="inwrap"><input type="text" id="modos" inputmode="numeric" placeholder="vacío = todos (N)"><span class="suf">modos</span></div>
-      <div class="help">Entero de 1 a N. Vacío = todos. Se avisa si no suman el 90 % de la masa.</div>
+      <label for="modos">Modos de vibrar que se suman</label>
+      <select id="modos"></select>
+      <div class="help">Un edificio de N pisos tiene N modos. <b>Deje «Todos»</b> para el resultado completo. Con menos modos, el programa avisa si no llegan al 90 % de la masa.</div>
     </div>
   </div>
 </div>
 
 <div class="card" id="sec-2">
   <h2>2. Datos por piso</h2>
-  <p class="sub">Escriba N valores en cada casilla, <b>del piso 1 (abajo) al piso N (techo)</b>. Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
+  <p class="sub">Complete una fila por piso. El <b>piso 1</b> es el de abajo y el último es el techo.</p>
   <div class="pisos2">
-    <div class="vecs">
-      <div class="field" id="f_h">
-        <label for="h">Altura de cada entrepiso h<sub>i</sub> <span class="ubadge">m</span></label>
-        <textarea id="h" placeholder="ej. 3,5 3 3 3 3   o   3,5 4*3"></textarea>
-        <div class="count" id="h_count"></div>
-        <div class="help">Formato: <code>3,5 3 3 3 3</code> o <code>3,5 4*3</code> (primer piso más alto).</div>
-      </div>
-      <div class="field" id="f_n">
-        <label for="n">Número de columnas por piso n<sub>i</sub> <span class="ubadge">enteros ≥ 1</span></label>
-        <textarea id="n" placeholder="ej. 4 4 4 4 4   o   5*4"></textarea>
-        <div class="count" id="n_count"></div>
-        <div class="help">Formato: <code>4 4 4 4 4</code> o <code>5*4</code>. Columnas del marco plano en ese piso.</div>
-      </div>
-      <div class="field" id="f_m">
-        <label for="m">Masa de cada piso m<sub>i</sub> <span class="ubadge">t</span></label>
-        <textarea id="m" placeholder="ej. 60 60 60 60 45   o   4*60 45"></textarea>
-        <div class="count" id="m_count"></div>
-        <div class="help">Formato: <code>4*60 45</code>. Incluye todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
-      </div>
+    <div>
+      <div class="tablewrap"><table class="gridpisos" id="gridPisos">
+        <thead>
+          <tr><th class="l">Piso</th><th>Altura h<sub>i</sub> [m]</th><th>Columnas n<sub>i</sub> [–]</th><th>Masa m<sub>i</sub> [t]</th></tr>
+          <tr class="todos"><td class="l">Igual en todos <button type="button" id="btnTodos">Aplicar</button></td>
+            <td><input type="text" inputmode="decimal" id="todos_h" placeholder="opcional" aria-label="Altura para todos los pisos, m"></td>
+            <td><input type="text" inputmode="numeric" id="todos_n" placeholder="opcional" aria-label="Columnas para todos los pisos"></td>
+            <td><input type="text" inputmode="decimal" id="todos_m" placeholder="opcional" aria-label="Masa para todos los pisos, t"></td></tr>
+        </thead>
+        <tbody id="gridCuerpo"></tbody>
+      </table></div>
+      <div class="count" id="pisosEstado"></div>
+      <div class="small">h: altura del entrepiso. n: columnas del marco plano en ese piso (entero). m: masa con todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
     </div>
     <figure class="esquema" aria-label="Esquema del edificio según los datos ingresados">
       <figcaption>Esquema del edificio <span class="small">· se actualiza al escribir · alturas a escala, ancho no</span></figcaption>
       <div id="esquema"></div>
     </figure>
   </div>
-  <details style="margin-top:12px">
-    <summary>Ver los datos leídos, piso por piso (tabla)</summary>
-    <div class="tablewrap" id="preview" style="margin-top:8px"></div>
-  </details>
 </div>
 
 <div class="card" id="sec-3">
@@ -364,9 +360,9 @@
     <div class="field" id="f_zona">
       <label for="zona">Zona sísmica</label>
       <select id="zona">
-        <option value="1">Zona 1 (A0 = 0,20 g)</option>
-        <option value="2">Zona 2 (A0 = 0,30 g)</option>
-        <option value="3">Zona 3 (A0 = 0,40 g)</option>
+        <option value="1">Zona 1 (A0 = 0.20 g)</option>
+        <option value="2">Zona 2 (A0 = 0.30 g)</option>
+        <option value="3">Zona 3 (A0 = 0.40 g)</option>
       </select>
       <div class="help">Of.96 mod.2009 Tabla 6.2 · D.S. 117 Art. 14 · NCh433:2026 Tabla 7.</div>
     </div>
@@ -441,15 +437,15 @@ const NORMAS_NOMBRE = {of96:"NCh433 Of.96", ds117:"D.S. N°117", n2026:"NCh433:2
 const N_MAX = 15;   // el enunciado exige al menos N = 10; el grupo fijó 15 como máximo (27-12-2026)
 
 /* ===================== utilidades de formato ===================== */
-function fmt(x, dec){            // número con coma decimal
+function fmt(x, dec){            // número con punto decimal, sin separador de miles
   if (x === null || x === undefined || !isFinite(x)) return "–";
-  return x.toLocaleString("es-CL",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  return x.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:false});
 }
 function fmtAuto(x){
   if (!isFinite(x)) return "–";
   const ax = Math.abs(x);
-  if (ax !== 0 && (ax < 1e-3 || ax >= 1e7)) return x.toExponential(4).replace(".",",");
-  return x.toLocaleString("es-CL",{maximumFractionDigits:4});
+  if (ax !== 0 && (ax < 1e-3 || ax >= 1e7)) return x.toExponential(4);
+  return x.toLocaleString("en-US",{maximumFractionDigits:4,useGrouping:false});
 }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 const $ = id => document.getElementById(id);
@@ -473,6 +469,14 @@ function leerNumero(txt){
 // Devuelve {valores:[], errores:[]}.
 function leerVector(texto){
   const errores = [], valores = [];
+  if (Array.isArray(texto)){       // una casilla por piso
+    texto.forEach((t, i) => {
+      const v = leerNumero(t);
+      valores.push(v.ok ? v.v : null);
+      if (!v.ok) errores.push(`piso ${i+1}: ${String(t).trim() === "" ? "falta el valor" : v.msg}`);
+    });
+    return {valores, errores};
+  }
   const limpio = String(texto).replace(/\s*\*\s*/g, "*").trim();
   if (limpio === "") return {valores, errores:["está vacío"]};
   const tokens = limpio.split(/[;\s]+/).filter(t => t !== "");
@@ -498,7 +502,7 @@ function leerVector(texto){
 // Lee el grado de hormigón. Acepta «G25», «g25», «G 25», «25».
 function leerGrado(txt){
   const s = String(txt).trim().toUpperCase().replace(/\s+/g,"");
-  if (s === "") return {ok:false, msg:"Grado del hormigón: está vacío. Escriba, por ejemplo, G25."};
+  if (s === "") return {ok:false, msg:"Grado del hormigón: no se ha elegido. Elija uno de la lista."};
   const mt = s.match(/^G?(\d+)$/);
   if (!mt) return {ok:false, msg:`Grado del hormigón: «${txt}» no tiene el formato de un grado (ejemplo válido: G25).`};
   const num = parseInt(mt[1], 10);
@@ -522,7 +526,8 @@ function validar(entrada){
   // --- N ---
   let N = null;
   const rN = leerNumero(entrada.N);
-  if (!rN.ok) E("N", `Número de pisos N: ${rN.msg}.`);
+  if (String(entrada.N).trim() === "") E("N", "Número de pisos N: no se ha elegido. Elija un valor de la lista.");
+  else if (!rN.ok) E("N", `Número de pisos N: ${rN.msg}.`);
   else if (!Number.isInteger(rN.v)) E("N", `Número de pisos N: debe ser un número entero (escribió ${entrada.N}).`);
   else if (rN.v < 1 || rN.v > N_MAX) E("N", `Número de pisos N: debe estar entre 1 y ${N_MAX} (escribió ${rN.v}).`);
   else N = rN.v;
@@ -544,7 +549,7 @@ function validar(entrada){
 
   // --- beta ---
   const sb = String(entrada.beta).trim();
-  if (sb === "") { datos.beta = 1.0; W("beta", "β estaba vacío; se usa β = 1,0 (sección bruta)."); }
+  if (sb === "") { datos.beta = 1.0; W("beta", "β estaba vacío; se usa β = 1.0 (sección bruta)."); }
   else {
     const rb = leerNumero(sb);
     if (!rb.ok) E("beta", `Factor β: ${rb.msg}.`);
@@ -563,11 +568,12 @@ function validar(entrada){
   ];
   for (const d of defs){
     const r = leerVector(entrada[d.campo]);
-    r.errores.forEach(msg => E(d.campo, `${d.nombre}: ${msg}.`));
-    if (r.errores.length) continue;
+    r.errores.forEach(msg => E(d.campo, `${d.nombre}${Array.isArray(entrada[d.campo]) ? "," : ":"} ${msg}.`));
+    if (r.errores.length && !Array.isArray(entrada[d.campo])) continue;
     const v = r.valores;
-    let bien = true;
+    let bien = r.errores.length === 0;
     v.forEach((x, i) => {
+      if (x === null) return;            // casilla vacía o no numérica: ya se informó
       const piso = `piso ${i+1}`;
       if (x < 0)      { E(d.campo, `${d.nombre}, ${piso}: el valor ${fmtAuto(x)} es negativo; debe ser mayor que 0.`); bien = false; }
       else if (x === 0){ E(d.campo, `${d.nombre}, ${piso}: el valor es 0; debe ser mayor que 0.`); bien = false; }
@@ -598,7 +604,7 @@ function validar(entrada){
     const rm = leerNumero(sm);
     if (!rm.ok) E("modos", `Modos a considerar: ${rm.msg}.`);
     else if (!Number.isInteger(rm.v) || rm.v < 1) E("modos", `Modos a considerar: debe ser un entero mayor o igual a 1 (escribió ${sm}).`);
-    else if (N !== null && rm.v > N) E("modos", `Modos a considerar: no puede ser mayor que N = ${N} (escribió ${rm.v}). Déjelo vacío para usar todos.`);
+    else if (N !== null && rm.v > N) E("modos", `Modos a considerar: no puede ser mayor que N = ${N} (escribió ${rm.v}). Elija «Todos» para usarlos todos.`);
     else datos.modos = rm.v;
   }
 
@@ -779,9 +785,9 @@ function htmlPropiedades(p){
    <tr><td class="l">E<sub>c</sub></td><td>${fmtAuto(p.Ec)}</td><td class="l">kN/m²</td><td class="l small">1 MPa = 1000 kN/m²</td></tr>
    <tr><td class="l">a</td><td>${fmt(p.a,3)}</td><td class="l">m</td><td class="l small">${fmtAuto(p.a_cm)} cm / 100</td></tr>
    <tr><td class="l">β</td><td>${fmtAuto(p.beta)}</td><td class="l">–</td><td class="l small">dato</td></tr>
-   <tr><td class="l">I = β·a⁴/12</td><td>${p.I.toExponential(5).replace(".",",")}</td><td class="l">m⁴</td><td class="l small">por columna</td></tr>
+   <tr><td class="l">I = β·a⁴/12</td><td>${p.I.toExponential(5)}</td><td class="l">m⁴</td><td class="l small">por columna</td></tr>
    <tr><td class="l">Masa total Σm<sub>i</sub></td><td>${fmt(p.masaTotal,3)}</td><td class="l">t</td><td class="l small"></td></tr>
-   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmt(p.P,2)}</td><td class="l">kN</td><td class="l small">g = 9,81 m/s²</td></tr>
+   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmt(p.P,2)}</td><td class="l">kN</td><td class="l small">g = 9.81 m/s²</td></tr>
   </table></div>
   <h4>Rigidez de cada piso: k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³</h4>
   <div class="tablewrap"><table><tr><th>Piso</th><th>Cota [m]</th><th>h<sub>i</sub> [m]</th><th>n<sub>i</sub> [–]</th><th>m<sub>i</sub> [t]</th><th>k<sub>i</sub> [kN/m]</th></tr>`;
@@ -818,9 +824,9 @@ function htmlModal(p, r){
   <h4>Comprobaciones internas</h4>
   <div class="tablewrap"><table>
    <tr><th class="l">Comprobación</th><th class="l">Resultado</th><th>Error máximo</th><th>Estado</th></tr>
-   <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${r.errM.toExponential(2).replace(".",",")}</td><td>${okBadge(r.errM < TOL)}</td></tr>
-   <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${r.errK.toExponential(2).replace(".",",")}</td><td>${okBadge(r.errK < TOL)}</td></tr>
-   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,6)} t frente a ${fmt(p.masaTotal,6)} t</td><td>${r.errMasa.toExponential(2).replace(".",",")}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
+   <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${r.errM.toExponential(2)}</td><td>${okBadge(r.errM < TOL)}</td></tr>
+   <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${r.errK.toExponential(2)}</td><td>${okBadge(r.errK < TOL)}</td></tr>
+   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,6)} t frente a ${fmt(p.masaTotal,6)} t</td><td>${r.errMasa.toExponential(2)}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
   </table></div>
   <details><summary>Ver ΦᵀMΦ y ΦᵀKΦ completas</summary>
    <h4>ΦᵀMΦ [–]</h4>${tablaMatriz(r.PtMP, null, "")}
@@ -999,7 +1005,7 @@ function htmlEspectros(esp, modal){
      <tr><td class="l">I (categoría ${ULTIMO_DATOS.cat})</td><td>${fmt(e.I,1)}</td><td class="l small">${D.citaI}</td></tr>
      <tr><td class="l">R · R0</td><td>${e.R} · ${e.R0}</td><td class="l small">${D.citaR}</td></tr>
      <tr><td class="l">T*</td><td>${fmt(e.Tstar,4)} s</td><td class="l small">modo de mayor masa traslacional equivalente</td></tr>
-     <tr><td class="l">R* = 1 + T*/(0,10·T0 + T*/R0)</td><td>${fmt(e.Rst,4)}</td><td class="l small">${D.citaRst}</td></tr>
+     <tr><td class="l">R* = 1 + T*/(0.10·T0 + T*/R0)</td><td>${fmt(e.Rst,4)}</td><td class="l small">${D.citaRst}</td></tr>
      <tr><td class="l">Espectro</td><td colspan="2" class="l small">${D.citaSa}. ${D.citaSd}.</td></tr>
     </table></div>
     <div class="tablewrap" style="margin-top:8px"><table>
@@ -1073,7 +1079,7 @@ function htmlRespuesta(props, modal, esp){
      <tr><th>Modo</th><th>Γ<sub>n</sub></th><th>Sd<sub>n</sub> [cm]</th><th>z<sub>n</sub> = Γ·Sd [cm]</th><th>u techo<sub>n</sub> [cm]</th><th>Q0<sub>n</sub> [kN]</th><th>M*<sub>n</sub>·Sa<sub>n</sub>·g [kN]</th><th>M0<sub>n</sub> [kN·m]</th></tr>
      ${r.porModo.map(m => `<tr><td>${m.n}</td><td>${fmt(m.Gam,4)}</td><td>${fmt(m.Sd,4)}</td><td>${fmt(m.z,4)}</td><td>${fmt(m.u[N-1],4)}</td><td>${fmt(m.Q0,2)}</td><td>${fmt(m.Q0chk,2)}</td><td>${fmt(m.M0,2)}</td></tr>`).join("")}
     </table></div>
-    <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${r.errQ0.toExponential(2).replace(".",",")} ${okBadge(r.errQ0 < TOL)}</p>
+    <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${r.errQ0.toExponential(2)} ${okBadge(r.errQ0 < TOL)}</p>
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>Cota [m]</th><th>h [m]</th><th>u [cm]</th><th>Δ [cm]</th><th>Δ/h [–]</th><th>F [kN]</th><th>V [kN]</th></tr>`;
     for (let i = N - 1; i >= 0; i--)
@@ -1099,27 +1105,27 @@ const VERIF_NORMA = {
     Qmin: (I, S, A0, P) => I * A0 * P / 6,          // Qmín = I·A0·P/(6g), A0 en g → sin S
     QminTxt: "Qmín = I·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 6.4, R = 7
-    CmaxTxt: "Cmáx = 0,35·S·A0/g (R = 7)",
+    CmaxTxt: "Cmáx = 0.35·S·A0/g (R = 7)",
     citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1 (Qmín), 6.3.7.2 (Qmáx), 6.2.3.1 y Tabla 6.4 (fila 8.1)",
-    lim: 0.002, limTxt: "Δ ≤ 0,002·h en el centro de masas",
+    lim: 0.002, limTxt: "Δ ≤ 0.002·h en el centro de masas",
     citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2 (fila 9.1)"
   },
   ds117: {
     Qmin: (I, S, A0, P) => I * A0 * P / 6,
     QminTxt: "Qmín = I·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,
-    CmaxTxt: "Cmáx = 0,35·S·A0/g (R = 7), S del D.S. 117 Art. 14",
+    CmaxTxt: "Cmáx = 0.35·S·A0/g (R = 7), S del D.S. 117 Art. 14",
     citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1, 6.3.7.2 y Tabla 6.4, supletoria del D.S. 117 (fila 8.2)",
-    lim: 0.002, limTxt: "Δ ≤ 0,002·h en el centro de masas",
+    lim: 0.002, limTxt: "Δ ≤ 0.002·h en el centro de masas",
     citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2, supletoria del D.S. 117 (fila 9.2)"
   },
   n2026: {
     Qmin: (I, S, A0, P) => I * S * A0 * P / 6,      // sí incluye S
     QminTxt: "Qmín = I·S·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 9, fila «6 o más»
-    CmaxTxt: "Cmáx = 0,35·S·A0/g (Tabla 9, R = 7: fila «6 o más»)",
+    CmaxTxt: "Cmáx = 0.35·S·A0/g (Tabla 9, R = 7: fila «6 o más»)",
     citaQ: "NCh433:2026, 6.3.6.1 (Qmín), 6.3.6.2 (Qmáx), 6.2.3.1.2 y Tabla 9 (fila 8.3)",
-    lim: 0.0020, limTxt: "Dcm ≤ 0,0020·h en el centro de masas (marcos especiales de HA vaciados en sitio)",
+    lim: 0.0020, limTxt: "Dcm ≤ 0.0020·h en el centro de masas (marcos especiales de HA vaciados en sitio)",
     citaD: "NCh433:2026, 5.9.2, Tabla 5 y definición de Dcm en 3.2 (fila 9.3)"
   }
 };
@@ -1173,7 +1179,7 @@ function htmlVerificaciones(props, esp){
      <tr><td class="l">Qmáx = I·Cmáx·P</td><td>${fmt(v.Qmax,2)} kN</td><td class="l small">${V.citaQ}</td></tr>
      <tr><td class="l">Q0 (SRSS)</td><td>${fmt(r.Q0,2)} kN</td><td class="l small">Q0/P = ${fmt(r.Q0P,5)}</td></tr>
      <tr><td class="l">Resultado</td><td colspan="2" class="l">${
-       v.caso === "ok" ? '<span class="okt">CUMPLE</span>: Qmín ≤ Q0 ≤ Qmáx. No se escala (factor 1,0).'
+       v.caso === "ok" ? '<span class="okt">CUMPLE</span>: Qmín ≤ Q0 ≤ Qmáx. No se escala (factor 1.0).'
        : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span>: se <b>deben</b> multiplicar desplazamientos y solicitaciones por Qmín/Q0 = <b>${fmt(v.fSol,4)}</b>. Q0 escalado = ${fmt(v.Q0Dis,2)} kN.`
        : `<span class="warnt">Q0 &gt; Qmáx</span>: las solicitaciones <b>pueden</b> multiplicarse por Qmáx/Q0 = <b>${fmt(v.fOpc,4)}</b> (Q0 reducido = ${fmt(v.Qmax,2)} kN). Esto no rige para los desplazamientos. Las tablas muestran las fuerzas sin reducir.`
      }</td></tr>
@@ -1457,7 +1463,7 @@ function tablasExportables(R){
   T.push({id:"trazabilidad", titulo:"Trazabilidad normativa",
     enc:["Norma", "Parámetro", "Valor usado", "Fuente (norma, artículo / tabla)", "Nota"], filas:filasTrazabilidad(R)});
   // curva del espectro para graficar en Excel
-  // Paso de 0,01 s; si eso diera más de 1000 filas (T1 muy largo), se agranda el paso en múltiplos de 0,01 s.
+  // Paso de 0.01 s; si eso diera más de 1000 filas (T1 muy largo), se agranda el paso en múltiplos de 0.01 s.
   const Tmax = Math.max(3, Math.ceil(md.T[0] * 1.25 * 2) / 2);
   // 1000 filas = 999 intervalos, porque se incluye T = 0.
   const paso = Math.max(1, Math.ceil(Tmax / 0.01 / 999 - 1e-9)) / 100;
@@ -1551,7 +1557,7 @@ function filasTrazabilidad(R){
       add(n, "p (tramo de velocidad)", fmt(s.p,1), D.citaSuelo);
     } else add(n, "p (exponente de α)", fmt(s.p,1), D.citaSuelo);
     add(n, "R · R0", e.R + " · " + e.R0, D.citaR);
-    add(n, "R* = 1 + T*/(0,10·T0 + T*/R0)", fmt(e.Rst,4) + " (T* = " + fmt(e.Tstar,4) + " s)", D.citaRst);
+    add(n, "R* = 1 + T*/(0.10·T0 + T*/R0)", fmt(e.Rst,4) + " (T* = " + fmt(e.Tstar,4) + " s)", D.citaRst);
     add(n, "Espectro de diseño Sa", e.clave === "of96" ? "I·A0·α/R*" : e.clave === "n2026" ? "I·S·A0·α/R*" : "Sae·I/R*", D.citaSa);
     add(n, "Desplazamiento espectral", "Sd = Sa·g·Tn²/(4π²)", D.citaSd);
     if (e.clave === "n2026") add(n, "Cd*", "Tabla 10, suelo " + e.tipoSuelo, "NCh433:2026, Tabla 10 (fila 3.4)", "solo para Sde informativo");
@@ -1559,7 +1565,7 @@ function filasTrazabilidad(R){
     add(n, "Combinación modal", "SRSS (programa) · CQC (norma)", C.comb, "SRSS por decisión A1 y enunciado 1.3 d)");
     add(n, V.QminTxt, fmt(e.verif.Qmin,2) + " kN", V.citaQ);
     add(n, V.CmaxTxt + " · Qmáx = I·Cmáx·P", fmt(e.verif.Cmax,4) + " · " + fmt(e.verif.Qmax,2) + " kN", V.citaQ);
-    add(n, "Escalamiento por corte", e.verif.caso === "bajo" ? "Qmín/Q0 = " + fmt(e.verif.fSol,4) + " (obligatorio)" : e.verif.caso === "sobre" ? "Qmáx/Q0 = " + fmt(e.verif.fOpc,4) + " (opcional, solo solicitaciones)" : "no corresponde (1,0)", V.citaQ);
+    add(n, "Escalamiento por corte", e.verif.caso === "bajo" ? "Qmín/Q0 = " + fmt(e.verif.fSol,4) + " (obligatorio)" : e.verif.caso === "sobre" ? "Qmáx/Q0 = " + fmt(e.verif.fOpc,4) + " (opcional, solo solicitaciones)" : "no corresponde (1.0)", V.citaQ);
     add(n, "Límite de deriva", fmt(V.lim,4) + "·h", V.citaD, "centro de masas, espectro reducido, sin amplificar");
   }
   return F;
@@ -1581,8 +1587,8 @@ function nf(x, sig){                       // número con cifras significativas 
   sig = sig || 6;
   if (x === 0) return "0";
   const ax = Math.abs(x);
-  if (ax >= 1e6 || ax < 1e-4) return x.toExponential(sig - 1).replace(".", ",").replace("e+", "·10^").replace("e", "·10^");
-  return Number(x.toPrecision(sig)).toLocaleString("es-CL", {maximumFractionDigits:10});
+  if (ax >= 1e6 || ax < 1e-4) return x.toExponential(sig - 1).replace("e+", "·10^").replace("e", "·10^");
+  return Number(x.toPrecision(sig)).toLocaleString("en-US", {maximumFractionDigits:10, useGrouping:false});
 }
 function par(x){ return x < 0 ? "(" + nf(x) + ")" : nf(x); }
 
@@ -1599,7 +1605,7 @@ function memoriaModo(R, e, j){
   h += `<li><b>Factor de participación</b> Γ${j+1} = φᵀ M 1 = Σ mᵢ·φᵢ = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x)).join(" + ")} = <b>${nf(md.Gam[j])} t^½</b></li>`;
   h += `<li><b>Masa modal efectiva</b> M*${j+1} = Γ² = ${par(md.Gam[j])}² = <b>${nf(md.Mst[j])} t</b> → ${nf(md.Mst[j])} / ${nf(p.masaTotal)} = <b>${nf(md.pct[j],4)} %</b> de la masa total</li>`;
   h += `<li><b>Factor R*</b> (${e.D.citaRst}): T* = ${nf(e.Tstar)} s (modo ${md.iStar+1}), T0 = ${nf(s.T0)} s, R0 = ${e.R0}<br>
-   R* = 1 + T*/(0,10·T0 + T*/R0) = 1 + ${nf(e.Tstar)}/(0,10·${nf(s.T0)} + ${nf(e.Tstar)}/${e.R0}) = <b>${nf(e.Rst)}</b></li>`;
+   R* = 1 + T*/(0.10·T0 + T*/R0) = 1 + ${nf(e.Tstar)}/(0.10·${nf(s.T0)} + ${nf(e.Tstar)}/${e.R0}) = <b>${nf(e.Rst)}</b></li>`;
   if (e.clave === "ds117"){
     const sz = e.sueloZ, A0cm = e.A0 * G_CM;
     let det;
@@ -1612,8 +1618,8 @@ function memoriaModo(R, e, j){
     h += `<li><b>Aceleración espectral de diseño</b>: Sa = Sae·I/R* = ${nf(m.forma)}·${nf(e.I)}/${nf(e.Rst)} = ${nf(m.forma * e.I / e.Rst)} cm/s² → /981 = <b>${nf(m.Sa)} g</b></li>`;
   } else {
     const r = T / s.T0;
-    h += `<li><b>Factor de amplificación</b> (${e.D.citaSa}): α = [1 + 4,5·(Tn/T0)^p]/[1 + (Tn/T0)³] = [1 + 4,5·(${nf(T)}/${nf(s.T0)})^${nf(s.p)}]/[1 + (${nf(T)}/${nf(s.T0)})³]
-      = [1 + 4,5·${nf(Math.pow(r, s.p))}]/[1 + ${nf(r ** 3)}] = <b>${nf(m.forma)}</b></li>`;
+    h += `<li><b>Factor de amplificación</b> (${e.D.citaSa}): α = [1 + 4.5·(Tn/T0)^p]/[1 + (Tn/T0)³] = [1 + 4.5·(${nf(T)}/${nf(s.T0)})^${nf(s.p)}]/[1 + (${nf(T)}/${nf(s.T0)})³]
+      = [1 + 4.5·${nf(Math.pow(r, s.p))}]/[1 + ${nf(r ** 3)}] = <b>${nf(m.forma)}</b></li>`;
     h += e.clave === "of96"
       ? `<li><b>Aceleración espectral de diseño</b>: Sa = I·A0·α/R* = ${nf(e.I)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`
       : `<li><b>Aceleración espectral de diseño</b>: Sa = I·S·A0·α/R* = ${nf(e.I)}·${nf(s.S)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`;
@@ -1624,7 +1630,7 @@ function memoriaModo(R, e, j){
   if (j < md.nc){
     const r = e.resp.porModo[j];
     h += `<li><b>Coordenada modal máxima</b>: z${j+1} = Γ·Sd = ${par(md.Gam[j])}·${nf(m.Sd)} = <b>${nf(r.z)} cm</b></li>`;
-    h += `<li><b>Corte basal del modo</b>: Q0 = M*·Sa·g = ${nf(md.Mst[j])}·${nf(m.Sa)}·9,81 = <b>${nf(r.Q0chk)} kN</b> (por suma de fuerzas: ${nf(r.Q0)} kN)</li>`;
+    h += `<li><b>Corte basal del modo</b>: Q0 = M*·Sa·g = ${nf(md.Mst[j])}·${nf(m.Sa)}·9.81 = <b>${nf(r.Q0chk)} kN</b> (por suma de fuerzas: ${nf(r.Q0)} kN)</li>`;
   } else h += `<li>Este modo <b>no se considera</b> en la combinación (modos considerados: ${md.nc}).</li>`;
   return h + "</ol>";
 }
@@ -1639,7 +1645,7 @@ function memoriaPiso(R, e, i){
    ${r.porModo.map(q => `<tr><td>${q.n}</td><td>${nf(md.Phi[i][q.n-1],5)}</td><td>${nf(q.z)}</td><td>${nf(q.u[i])}</td><td>${nf(q.d[i])}</td><td>${nf(q.F[i])}</td><td>${nf(q.V[i])}</td></tr>`).join("")}
    </table></div>
    Ejemplo modo 1: u = ${par(md.Phi[i][0])}·${par(r.porModo[0].z)} = ${nf(r.porModo[0].u[i])} cm;
-   F = ${nf(p.m[i])}·${par(md.Phi[i][0])}·${par(md.Gam[0])}·${nf(e.modos[0].Sa)}·9,81 = ${nf(r.porModo[0].F[i])} kN</li>`;
+   F = ${nf(p.m[i])}·${par(md.Phi[i][0])}·${par(md.Gam[0])}·${nf(e.modos[0].Sa)}·9.81 = ${nf(r.porModo[0].F[i])} kN</li>`;
   const srss = (nom, sel, val, u) => `${nom} = √(${r.porModo.map(q => par(sel(q)) + "²").join(" + ")}) = <b>${nf(val)} ${u}</b>`;
   h += `<li><b>Combinación SRSS</b>:<br>${srss("u", q => q.u[i], r.u[i], "cm")}<br>${i ? `Δ = |u<sub>${i+1}</sub> − u<sub>${i}</sub>| = |${nf(r.u[i])} − ${nf(r.u[i-1])}| = <b>${nf(r.d[i])} cm</b>` : `Δ = |u<sub>1</sub> − 0| = <b>${nf(r.d[i])} cm</b>`} <span class="small">(diferencia de los u ya combinados)</span><br>
     ${srss("F", q => q.F[i], r.F[i], "kN")}<br>${srss("V", q => q.V[i], r.V[i], "kN")}</li>`;
@@ -1678,25 +1684,87 @@ function actualizarMemoria(){
 function leerFormulario(){
   return {
     N: $("N").value, G: $("G").value, a: $("a").value, beta: $("beta").value, modos: $("modos").value,
-    h: $("h").value, n: $("n").value, m: $("m").value,
+    h: vectorPisos("h"), n: vectorPisos("n"), m: vectorPisos("m"),
     normas: [...document.querySelectorAll("input[name=norma]:checked")].map(c => c.value),
     zona: $("zona").value, suelo: $("suelo").value, cat: $("cat").value
   };
 }
 
+// Datos por piso: textos de las casillas. Se guardan aunque N baje, por si vuelve a subir.
+const PISOS = {h:[], n:[], m:[]};
+const nPisos = () => { const v = $("N").value; return v === "" ? 0 : Number(v); };
+const vectorPisos = c => Array.from({length:nPisos()}, (_, i) => PISOS[c][i] ?? "");
+
 function cargar(d){
-  $("N").value = d.N; $("G").value = d.G; $("a").value = d.a; $("beta").value = d.beta; $("modos").value = d.modos || "";
-  $("h").value = d.h; $("n").value = d.n; $("m").value = d.m;
+  $("N").value = d.N; $("G").value = d.G; $("a").value = d.a; $("beta").value = d.beta;
+  ["h","n","m"].forEach(c => PISOS[c] = d[c].slice());
+  armarModos(); $("modos").value = d.modos || "";
   document.querySelectorAll("input[name=norma]").forEach(c => c.checked = d.normas.includes(c.value));
   $("zona").value = d.zona; $("suelo").value = d.suelo; $("cat").value = d.cat;
-  limpiarMensajes(); actualizarEnVivo();
+  limpiarMensajes(); armarPisos();
 }
-const EJEMPLO = {N:"5", G:"G25", a:"50", beta:"1,0",
-  h:"3,5 3,0 3,0 3,0 3,0", n:"5*4", m:"60 60 60 60 45",
+const EJEMPLO = {N:"5", G:"G25", a:"50", beta:"1.0",
+  h:["3.5","3.0","3.0","3.0","3.0"], n:["4","4","4","4","4"], m:["60","60","60","60","45"],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
-const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1,0",
-  h:"3,0 3,0", n:"3 3", m:"30 30",
+const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1.0",
+  h:["3.0","3.0"], n:["3","3"], m:["30","30"],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
+
+// Lista de modos: «Todos» o de 1 a N.
+function armarModos(){
+  const N = nPisos(), antes = $("modos").value;
+  $("modos").innerHTML = `<option value="">Todos${N ? " (" + N + ")" : ""}</option>` +
+    Array.from({length:N}, (_, i) => `<option value="${i+1}">${i === 0 ? "Solo el modo 1" : "Los primeros " + (i+1)}</option>`).join("");
+  $("modos").value = antes !== "" && Number(antes) <= N ? antes : "";
+}
+
+// Una fila por piso, con una casilla para h, n y m.
+function armarPisos(){
+  const N = nPisos();
+  $("gridCuerpo").innerHTML = N === 0
+    ? '<tr><td colspan="4" class="l small">Elija el número de pisos N en la sección 1.</td></tr>'
+    : Array.from({length:N}, (_, i) => `<tr><td class="l">Piso ${i+1}${i === N-1 ? " (techo)" : i === 0 ? " (abajo)" : ""}</td>` +
+        [["h","altura, m"],["n","columnas"],["m","masa, t"]].map(([c, t]) =>
+          `<td><input type="text" id="${c}_${i+1}" data-c="${c}" data-i="${i}" inputmode="${c === "n" ? "numeric" : "decimal"}" aria-label="Piso ${i+1}: ${t}" value="${esc(PISOS[c][i] ?? "")}"></td>`).join("") + "</tr>").join("");
+  actualizarEnVivo();
+}
+
+// Problema de una casilla: "" si está bien, o el texto del problema.
+function problemaCelda(c, txt){
+  const v = leerNumero(txt ?? "");
+  if (!v.ok) return v.msg;
+  if (v.v <= 0) return "debe ser mayor que 0";
+  if (c === "n" && !Number.isInteger(v.v)) return "debe ser un número entero de columnas";
+  return "";
+}
+
+// La coma decimal pasa a punto mientras se escribe.
+function comaAPunto(el){
+  if (!el.value.includes(",")) return;
+  const pos = el.selectionStart; el.value = el.value.replace(/,/g, "."); el.setSelectionRange(pos, pos);
+}
+
+// Pegar varios valores: llena hacia arriba desde el piso elegido (y varias columnas si vienen de Excel).
+function pegarPisos(ev){
+  const el = ev.target; if (!el.dataset || !el.dataset.c) return;
+  const txt = (ev.clipboardData || window.clipboardData).getData("text").trim();
+  if (!/[\s;*]/.test(txt)) return;                  // un solo valor: pegado normal
+  ev.preventDefault();
+  const cols = ["h","n","m"], c0 = cols.indexOf(el.dataset.c), i0 = Number(el.dataset.i), N = nPisos();
+  let filas;
+  if (txt.includes("\t")) filas = txt.split(/\r?\n/).map(f => f.split("\t").map(t => t.trim()));
+  else {
+    filas = [];
+    txt.replace(/\s*\*\s*/g, "*").split(/[;\s]+/).forEach(t => {
+      const rep = t.match(/^(\d+)\*(.+)$/);
+      for (let k = 0; k < (rep ? Math.min(Number(rep[1]), 99) : 1); k++) filas.push([rep ? rep[2] : t]);
+    });
+  }
+  filas.forEach((f, k) => f.forEach((t, j) => { if (c0 + j < 3 && i0 + k < N) PISOS[cols[c0 + j]][i0 + k] = t.replace(/,/g, "."); }));
+  armarPisos(); $(el.id).focus();
+  const sobran = i0 + filas.length - N;
+  if (sobran > 0){ $("pisosEstado").style.color = "var(--err)"; $("pisosEstado").textContent = `✗ Pegó ${filas.length} valores desde el piso ${i0+1}, pero N = ${N}: ${sobran === 1 ? "se descartó el último" : "se descartaron los últimos " + sobran}.`; }
+}
 
 function limpiarMensajes(){
   ["msgErr","msgWarn","msgOk"].forEach(id => { $(id).className = "msgbox"; $(id).innerHTML = ""; });
@@ -1709,39 +1777,25 @@ function mostrarLista(id, clase, titulo, items){
   $(id).innerHTML = `<h3>${titulo}</h3><ul>${items.map(t => "<li>" + esc(t) + "</li>").join("")}</ul>`;
 }
 
-// Conteo en vivo bajo cada vector + vista previa + f'c del grado.
-function actualizarEnVivo(){
-  const rN = leerNumero($("N").value);
-  const N = (rN.ok && Number.isInteger(rN.v) && rN.v >= 1 && rN.v <= N_MAX) ? rN.v : null;
-  const vec = {};
-  for (const c of ["h","n","m"]){
-    const r = leerVector($(c).value);
-    vec[c] = r.errores.length ? null : r.valores;
-    const el = $(c + "_count");
-    if (r.errores.length){ el.style.color = "var(--err)"; el.textContent = "✗ " + r.errores[0]; }
-    else if (N === null){ el.style.color = "var(--muted)"; el.textContent = `${r.valores.length} valor(es) leído(s)`; }
-    else if (r.valores.length === N){ el.style.color = "var(--ok)"; el.textContent = `✓ ${r.valores.length} de ${N} valores`; }
-    else { el.style.color = "var(--err)"; el.textContent = `✗ ${r.valores.length} de ${N} valores`; }
-  }
+// Estado de las casillas de pisos + f'c del grado. Avisa al esquema con el evento «datosform».
+function actualizarEnVivo(marcarVacias){
+  const N = nPisos(), prob = [];
+  let vacias = 0;
+  document.querySelectorAll("#gridCuerpo input").forEach(el => {
+    const vacia = el.value.trim() === "", p = problemaCelda(el.dataset.c, el.value);
+    if (vacia) vacias++;
+    else if (p) prob.push(`piso ${Number(el.dataset.i) + 1}, ${el.dataset.c}: ${p}`);
+    el.classList.toggle("mal", p !== "" && (!vacia || marcarVacias === true));
+  });
+  const est = $("pisosEstado");
+  est.style.color = prob.length ? "var(--err)" : vacias ? "var(--muted)" : "var(--ok)";
+  est.textContent = N === 0 ? "" : prob.length ? "✗ " + prob[0] + (prob.length > 1 ? ` (y ${prob.length - 1} más)` : "")
+    : vacias ? `Faltan ${vacias} casilla${vacias === 1 ? "" : "s"} por llenar` : `✓ ${N} piso${N === 1 ? "" : "s"} completo${N === 1 ? "" : "s"}`;
   const g = leerGrado($("G").value);
   $("G_help").innerHTML = g.ok
-    ? `f'c = <b>${g.fc} MPa</b> <span class="small">(${NORMA.citaGrados})</span>`
-    : "Escriba G17, G20, G25, G30… El programa obtiene f'c.";
-  // vista previa
-  const filas = Math.max(N || 0, ...["h","n","m"].map(c => vec[c] ? vec[c].length : 0));
-  if (filas === 0){ $("preview").innerHTML = '<p class="small">Sin datos.</p>'; return; }
-  let html = '<table><tr><th>Piso</th><th>h [m]</th><th>n [–]</th><th>m [t]</th></tr>';
-  for (let i = filas - 1; i >= 0; i--){
-    const cel = c => {
-      if (!vec[c]) return '<td style="color:var(--err)">?</td>';
-      if (i >= vec[c].length) return '<td style="color:var(--err)">falta</td>';
-      return `<td>${fmtAuto(vec[c][i])}</td>`;
-    };
-    const fuera = N !== null && i >= N;
-    html += `<tr${fuera ? ' style="background:var(--err-soft)"' : ""}><td class="l">${i+1}${i===filas-1 && !fuera ? " (techo)" : ""}${i===0?" (base)":""}${fuera?" – sobra":""}</td>${cel("h")}${cel("n")}${cel("m")}</tr>`;
-  }
-  html += "</table><p class='small'>La tabla se muestra con el techo arriba, como el edificio.</p>";
-  $("preview").innerHTML = html;
+    ? `f'c = <b>${g.fc} MPa</b> <span class="small">(${NORMA.citaGrados}). Se listan desde G17, el mínimo para hormigón armado (3.18).</span>`
+    : "Elija un grado. El programa obtiene f'c.";
+  document.dispatchEvent(new Event("datosform"));
 }
 
 function calcular(){
@@ -1753,6 +1807,7 @@ function calcular(){
     errores.map(e => e.msg));
   mostrarLista("msgWarn", "warn", "Avisos (no impiden el cálculo, pero conviene revisarlos):", avisos.map(e => e.msg));
   if (errores.length){
+    actualizarEnVivo(true);
     $("resBody").innerHTML = '<p class="pending">No se calculó: hay errores en los datos.</p>';
     $("msgErr").scrollIntoView({behavior:"smooth", block:"start"});
     return null;
@@ -1773,7 +1828,7 @@ function calcular(){
     return null;
   }
   if (modal.pctConsiderado < 90 - 1e-9){
-    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: aumente «Modos a considerar».`;
+    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: elija más modos (o «Todos») en la sección 1.`;
     $("msgWarn").className = "msgbox warn";
     $("msgWarn").innerHTML = ($("msgWarn").innerHTML ? $("msgWarn").innerHTML.replace("</ul>", "<li><b>" + esc(extra) + "</b></li></ul>")
                                                     : "<h3>Avisos:</h3><ul><li><b>" + esc(extra) + "</b></li></ul>");
@@ -1808,17 +1863,32 @@ function resumenDatos(d){
 
 // Inicio
 (function init(){
-  $("listaG").innerHTML = Object.keys(NORMA.grados)
+  $("N").innerHTML = '<option value="">– elija –</option>' + Array.from({length:N_MAX}, (_, i) => `<option>${i+1}</option>`).join("");
+  $("G").innerHTML = '<option value="">– elija –</option>' + Object.keys(NORMA.grados)
     .filter(g => NORMA.grados[g] >= NORMA.gradoMinHA)
     .map(g => `<option value="${g}">${g} – f'c = ${NORMA.grados[g]} MPa</option>`).join("");
   $("btnCalc").addEventListener("click", calcular);
   $("btnEj").addEventListener("click", () => cargar(EJEMPLO));
   $("btnEj2").addEventListener("click", () => cargar(EJEMPLO2));
   $("btnClear").addEventListener("click", () => {
-    cargar({N:"",G:"",a:"",beta:"1,0",modos:"",h:"",n:"",m:"",normas:[],zona:"2",suelo:"b",cat:"II"});
+    cargar({N:"",G:"",a:"",beta:"1.0",modos:"",h:[],n:[],m:[],normas:[],zona:"2",suelo:"b",cat:"II"});
     $("resBody").innerHTML = '<p class="pending">Presione «Validar y calcular» para ver los resultados.</p>';
   });
-  ["N","G","h","n","m"].forEach(id => $(id).addEventListener("input", actualizarEnVivo));
+  $("N").addEventListener("change", () => { armarModos(); armarPisos(); });
+  $("G").addEventListener("change", () => actualizarEnVivo());
+  ["a","beta","todos_h","todos_n","todos_m"].forEach(id => $(id).addEventListener("input", () => comaAPunto($(id))));
+  const cuerpo = $("gridCuerpo");
+  cuerpo.addEventListener("input", ev => { const el = ev.target; comaAPunto(el); PISOS[el.dataset.c][Number(el.dataset.i)] = el.value; actualizarEnVivo(); });
+  cuerpo.addEventListener("paste", pegarPisos);
+  cuerpo.addEventListener("keydown", ev => {      // Enter y flechas: cambia de piso en la misma columna
+    const d = {Enter:1, ArrowDown:1, ArrowUp:-1}[ev.key]; if (!d) return;
+    ev.preventDefault();
+    const sig = $(ev.target.dataset.c + "_" + (Number(ev.target.dataset.i) + 1 + d)); if (sig){ sig.focus(); sig.select(); }
+  });
+  $("btnTodos").addEventListener("click", () => {
+    ["h","n","m"].forEach(c => { const v = $("todos_" + c).value.trim(); if (v !== ""){ for (let i = 0; i < nPisos(); i++) PISOS[c][i] = v; $("todos_" + c).value = ""; } });
+    armarPisos();
+  });
   cargar(EJEMPLO);
 })();
 </script>
@@ -1881,17 +1951,17 @@ PRES.despues = function(){
 
 /* ---------- Esquema del edificio (formulario): dibujo en vivo de los datos ingresados ----------
    Solo lee el texto del formulario con las mismas funciones de lectura del programa
-   (leerNumero, leerVector) y dibuja. No valida, no calcula y no cambia nada. */
+   (leerNumero) y dibuja. No valida, no calcula y no cambia nada. */
 PRES.esquema = function(){
   const cont = $("esquema"); if (!cont) return;
   const rN = leerNumero($("N").value);
   const N = (rN.ok && Number.isInteger(rN.v) && rN.v >= 1 && rN.v <= N_MAX) ? rN.v : null;
   const vec = {};
-  ["h", "n", "m"].forEach(c => { const r = leerVector($(c).value); vec[c] = r.errores.length ? null : r.valores; });
+  ["h", "n", "m"].forEach(c => vec[c] = Array.from({length:N || 0}, (_, i) => { const r = leerNumero(PISOS[c][i] ?? ""); return r.ok ? r.v : null; }));
   const ra = leerNumero($("a").value), aCm = ra.ok && ra.v > 0 ? ra.v : null;
   const largos = ["h", "n", "m"].map(c => vec[c] ? vec[c].length : 0);
   const F = Math.max(N || 0, ...largos);
-  if (F === 0){ cont.innerHTML = '<p class="small" style="margin:40px 8px">Escriba N y los valores por piso para ver el esquema.</p>'; return; }
+  if (F === 0){ cont.innerHTML = '<p class="small" style="margin:40px 8px">Elija N y complete los datos por piso para ver el esquema.</p>'; return; }
 
   // alturas: las que falten se dibujan con el promedio de las conocidas (o 3 m), en rojo
   const hConoc = (vec.h || []).filter(x => x > 0);
@@ -1959,8 +2029,8 @@ PRES.esquema = function(){
 };
 
 (function iniciarEsquema(){
-  ["N", "a", "h", "n", "m"].forEach(id => $(id).addEventListener("input", PRES.esquema));
-  ["btnEj", "btnEj2", "btnClear"].forEach(id => $(id).addEventListener("click", PRES.esquema));
+  $("a").addEventListener("input", PRES.esquema);
+  document.addEventListener("datosform", PRES.esquema);   // lo emite actualizarEnVivo()
   PRES.esquema();
 })();
 
