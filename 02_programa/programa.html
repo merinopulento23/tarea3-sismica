@@ -850,7 +850,10 @@ function respuesta(props, modal, e){
   const M0 = Math.sqrt(porModo.reduce((s, r) => s + r.M0 ** 2, 0));
   const Q0abs = porModo.reduce((s, r) => s + Math.abs(r.Q0), 0);
   const uTechoAbs = porModo.reduce((s, r) => s + Math.abs(r.u[N - 1]), 0);
-  const errQ0 = Math.max(...porModo.map(r => Math.abs(r.Q0 - r.Q0chk) / Math.max(Math.abs(r.Q0chk), 1e-30)));
+  // Error de Q0n respecto de M*n·Sa,n·g, medido contra el tamaño de las fuerzas del modo (Σ|F_in|).
+  // Medirlo contra Q0n mismo daba falsos «no cumple» en modos altos con M*n ≈ 0 (ruido de redondeo).
+  const errQ0 = Math.max(...porModo.map(r => Math.abs(r.Q0 - r.Q0chk) /
+    Math.max(r.F.reduce((s, f) => s + Math.abs(f), 0), 1e-300)));
   return {porModo, u, d, ratio, F, V, Q0, M0, Q0P:Q0 / props.P, Q0abs, uTechoAbs, errQ0};
 }
 
@@ -868,7 +871,7 @@ function htmlRespuesta(props, modal, esp){
      <tr><th>Modo</th><th>Γ<sub>n</sub></th><th>Sd<sub>n</sub> [cm]</th><th>z<sub>n</sub> = Γ·Sd [cm]</th><th>u techo<sub>n</sub> [cm]</th><th>Q0<sub>n</sub> [kN]</th><th>M*<sub>n</sub>·Sa<sub>n</sub>·g [kN]</th><th>M0<sub>n</sub> [kN·m]</th></tr>
      ${r.porModo.map(m => `<tr><td>${m.n}</td><td>${fmt(m.Gam,4)}</td><td>${fmt(m.Sd,4)}</td><td>${fmt(m.z,4)}</td><td>${fmt(m.u[N-1],4)}</td><td>${fmt(m.Q0,2)}</td><td>${fmt(m.Q0chk,2)}</td><td>${fmt(m.M0,2)}</td></tr>`).join("")}
     </table></div>
-    <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g: error máximo ${r.errQ0.toExponential(2).replace(".",",")} ${okBadge(r.errQ0 < TOL)}</p>
+    <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${r.errQ0.toExponential(2).replace(".",",")} ${okBadge(r.errQ0 < TOL)}</p>
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>Cota [m]</th><th>h [m]</th><th>u [cm]</th><th>Δ [cm]</th><th>Δ/h [–]</th><th>F [kN]</th><th>V [kN]</th></tr>`;
     for (let i = N - 1; i >= 0; i--)
@@ -1205,7 +1208,7 @@ function tablasExportables(R){
     filas:[["Phi^T M Phi = I", md.errM, md.errM < TOL ? "cumple" : "no cumple"],
            ["Phi^T K Phi = Omega (relativo a max omega^2)", md.errK, md.errK < TOL ? "cumple" : "no cumple"],
            ["suma(M*) = suma(m) (relativo)", md.errMasa, md.errMasa < TOL ? "cumple" : "no cumple"]]
-      .concat(esp.map(e => ["Q0n = M*n*San*g, " + e.nombre + " (relativo)", e.resp.errQ0, e.resp.errQ0 < TOL ? "cumple" : "no cumple"]))});
+      .concat(esp.map(e => ["Q0n = M*n*San*g, " + e.nombre + " (relativo a suma |Fn|)", e.resp.errQ0, e.resp.errQ0 < TOL ? "cumple" : "no cumple"]))});
   // parámetros espectrales
   const filasPar = [];
   esp.forEach(e => {

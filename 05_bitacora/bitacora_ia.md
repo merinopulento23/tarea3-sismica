@@ -7,6 +7,7 @@
 | Claude (claude.ai, proyecto "Tarea 3 Ingeniería Sísmica") | | Chats 1–4 |
 | Claude (chat con acceso a la carpeta del grupo y a un entorno para ejecutar código) | Claude Opus 5.5 | Chat 2: construcción y pruebas automatizadas de `programa.html` |
 | Claude (chat con acceso a la carpeta del grupo, entorno Python/numpy y navegador automático) | Claude Opus 5.5 | Chat 3: verificación independiente (`verificacion.md`); el programa se ejecutó como caja negra, sin leer su código |
+| Claude (chat con acceso al repositorio de GitHub `tarea3-sismica` y a un navegador automático) | Claude Opus 5.5 | Revisión del programa contra el enunciado (27-12-2026), con cambios en la rama `programa` |
 
 ## 2. Instrucciones principales (prompts)
 
@@ -16,6 +17,7 @@
 | 2 | Programa | Ver 00_guia/prompts_chats.md (prompt del Chat 2, con el nombre `programa.html`). Se construyó en 8 etapas, revisando cada una antes de seguir. Indicaciones agregadas durante el chat: «apegarse al enunciado y a las normas», «guardar todo lo que haya que verificar para una revisión manual» y «un solo archivo vigente más copias por etapa». | 12–13-12-2026 |
 | 3 | Verificación | Ver 00_guia/prompts_chats.md. Pide: deducción del caso de 2 pisos, caso numérico resuelto a mano por norma, casos límite con código independiente y tablas Independiente / Programa / Error %, **sin leer el código de `programa.html`**. Indicación agregada: que la IA ejecutara ella misma el programa. | 13-12-2026 |
 | 4 | Informe | Ver 00_guia/prompts_chats.md | |
+| Revisión | Programa contra el enunciado | Comparar `programa.html` con los puntos 1.1 a 1.4 y 2 del enunciado, probándolo en un navegador; proponer correcciones y aplicar solo las aprobadas, una por commit, en la rama `programa`, comprobando los casos de referencia. Indicación agregada: limitar N a 15 pisos. | 27-12-2026 |
 
 ## 3. Errores o invenciones de la IA detectados (mínimo 3)
 
@@ -64,6 +66,15 @@
 - **Evidencia:** `claude/verificacion.md`, sección C.4.
 - **Lección:** la comparación cruzada sirve en los dos sentidos. Una discrepancia no significa automáticamente que el programa esté mal: también puede estarlo la verificación.
 
+### Error N°5
+- **Fecha / chat:** 27-12-2026 / revisión del programa (el error venía del Chat 2, etapa 4).
+- **Qué dijo la IA:** la comprobación interna «Q0n = M*n·San·g» de la sección d) mostraba **«✗ no cumple»** en edificios irregulares de 10 o más pisos. Ocurrió en 70 de 150 edificios generados al azar, aunque el cálculo estaba bien.
+- **Valor o fórmula correcta:** la relación Q0n = Σᵢ Fᵢₙ = Γn²·San·g = M*n·San·g es exacta. El problema estaba en cómo se medía el error: se dividía la diferencia por el propio Q0n. En los modos altos, M*n ≈ 10⁻³⁰ t (masa efectiva prácticamente nula), así que el redondeo numérico daba un «error relativo» mayor que 100 %. ΦᵀMΦ = I y ΦᵀKΦ = Ω daban errores de 10⁻¹⁵, y las frecuencias coincidían con numpy hasta 10⁻¹².
+- **Cómo se detectó:** al ejecutar el programa en un navegador automático con 150 edificios al azar (N de 1 a 30, irregulares) y revisar que todas las comprobaciones internas dieran ✓. Ninguno de los casos de referencia ni de los del Chat 3 lo activaba, porque son regulares o tienen pocos pisos.
+- **Cómo se corrigió:** el error se mide ahora contra el tamaño de las fuerzas del modo, Σᵢ|Fᵢₙ|. Ningún resultado numérico cambió: los casos de referencia dan 0 diferencias. Se comprobó que la comprobación sigue detectando un error real, metiendo a propósito un error de 1 % en una copia del programa, que marcó «✗ no cumple».
+- **Evidencia:** commit «Corrige falso "no cumple" en la comprobación Q0n = M*n·Sa·g» en la rama `programa`.
+- **Lección:** un caso de prueba regular no ejercita los modos de masa casi nula. Conviene probar con edificios irregulares al azar, como el que se usará el día de la entrega.
+
 ## 4. Registro continuo
 
 | Fecha | Chat | Descripción breve | ¿Error de IA? | Acción |
@@ -85,3 +96,5 @@
 | 13-12-2026 | 3 | Redondeos mal hechos en 4 valores del cálculo a mano de la verificación (f2, Γ1, u1 de Of.96 y R* de N = 1). | Sí | Ver Error N°4. |
 | 13-12-2026 | 3 | Al resumir el Error N°4 en el chat, la IA invirtió la fila de Γ1: puso «decía 10,6614 → correcto 10,6615», cuando era al revés. El documento sí lo tenía bien. | Sí (menor) | Corregido en el chat y en esta bitácora. |
 | 13-12-2026 | 3 | Límite declarado: la verificación es independiente en el código, pero usa las mismas decisiones del grupo (A1 SRSS, A6, A7). Si una decisión fuera incorrecta, el programa y la verificación coincidirían en el error. | Limitación | Mencionarlo en el informe. |
+| 27-12-2026 | Revisión | La IA comparó el programa con los puntos 1.1 a 1.4 y 2 del enunciado y lo probó en Chromium con los casos de referencia, 150 edificios al azar y casos extremos. Firefox no se pudo probar (descarga bloqueada en el entorno). | No | Tabla de cumplimiento entregada en el chat. |
+| 27-12-2026 | Revisión | Falso «✗ no cumple» en la comprobación Q0n = M*n·San·g (modos con M* ≈ 0). | Sí | Ver Error N°5. |
