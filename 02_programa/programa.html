@@ -174,7 +174,7 @@
         <option value="2">Zona 2 (A0 = 0,30 g)</option>
         <option value="3">Zona 3 (A0 = 0,40 g)</option>
       </select>
-      <div class="help">Of.96 Tabla 6.2 · D.S. 117 Art. 14 · NCh433:2026 Tabla 7.</div>
+      <div class="help">Of.96 mod.2009 Tabla 6.2 · D.S. 117 Art. 14 · NCh433:2026 Tabla 7.</div>
     </div>
     <div class="field" id="f_suelo">
       <label for="suelo">Tipo de suelo (caso)</label>
@@ -421,7 +421,7 @@ function validar(entrada){
    ETAPA 2 – PROPIEDADES Y ANÁLISIS MODAL
    Unidades: kN, m, t (1 t = 1 kN·s²/m). Ec se ingresa en MPa (= 1000 kN/m²).
    ===================================================================== */
-const G_GRAV = 9.81;   // m/s². Coherente con g = 981 cm/s² del D.S. 117, Art. 13 (fila 1.2). Solo para P = Σm·g.
+const G_GRAV = 9.81;   // m/s² (constante). Solo para P = Σm·g.
 let ULTIMO = null;     // últimos resultados (para etapas siguientes)
 
 function propiedades(d){
@@ -547,7 +547,7 @@ function analisisModal(p, modosConsiderar){
   const nc = modosConsiderar || N;
   const n90 = pctAc.findIndex(x => x >= 90 - 1e-9) + 1;   // n.º mínimo de modos para llegar al 90 %
   const pctConsiderado = pctAc[nc - 1];
-  // T*: período del modo con mayor masa traslacional equivalente (Of.96 6.3.5.3; 2026 6.3.4.3)
+  // T*: período del modo con mayor masa traslacional equivalente (Of.96 mod.2009 6.3.5.3; 2026 6.3.4.3)
   let iStar = 0; Mst.forEach((x, i) => { if (x > Mst[iStar]) iStar = i; });
   // Comprobaciones internas
   const PhiT = transp(Phi);
@@ -636,7 +636,7 @@ function htmlModal(p, r){
 /* =====================================================================
    ETAPA 3 – ESPECTROS POR NORMA
    Todos los valores vienen de parametros_normativos.md (la fila se indica
-   en cada cita). g = 981 cm/s² (D.S. 117 Art. 13, fila 1.2) para pasar de g a cm/s².
+   en cada cita). g = 981 cm/s² para pasar de g a cm/s².
    ===================================================================== */
 const G_CM = 981;   // cm/s²
 const SUELO_CASO = {   // equivalencia del enunciado 1.2
@@ -648,20 +648,20 @@ const DATOS_NORMA = {
   of96: {
     nombre: "NCh433 Of.96",
     A0: {1:0.20, 2:0.30, 3:0.40},
-    citaA0: "NCh433 Of.96, 6.2.3.2, Tabla 6.2 (fila 1.1)",
+    citaA0: "NCh433 Of.96 mod.2009, 6.2.3.2, Tabla 6.2 (fila 1.1)",
     I: {I:0.6, II:1.0, III:1.2, IV:1.2},
-    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1 (fila 2.1; categorías I–IV por decisión del grupo)",
+    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1 (fila 2.1)",
     suelo: {   // S, T0 [s], T' [s], n, p
       I:  {S:0.90, T0:0.15, Tp:0.20, n:1.00, p:2.0},
       II: {S:1.00, T0:0.30, Tp:0.35, n:1.33, p:1.5},
       III:{S:1.20, T0:0.75, Tp:0.85, n:1.80, p:1.0}
     },
-    citaSuelo: "NCh433 Of.96, Tabla 6.3 (fila 3.1)",
+    citaSuelo: "NCh433 Of.96 mod.2009, Tabla 6.3 (fila 3.1)",
     R:7, R0:11,
-    citaR: "NCh433 Of.96, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.1)",
-    citaRst: "NCh433 Of.96, 6.3.5.3, ec. 6-10 (fila 6.1)",
-    citaSa: "NCh433 Of.96, 6.3.5.1 ec. 6-8 y 6.3.5.2 ec. 6-9 (fila 4.1): Sa = I·A0·α/R* (sin S)",
-    citaSd: "Of.96 no define Sd (fila 7.1). Se usa Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)",
+    citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.1)",
+    citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10 (fila 6.1)",
+    citaSa: "NCh433 Of.96 mod.2009, 6.3.5.1 ec. 8 y 6.3.5.2 ec. 9 (fila 4.1): Sa = I·A0·α/R* (sin S)",
+    citaSd: "Of.96 mod.2009 no define Sd (fila 7.1). Se usa Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)",
     tieneSde: false
   },
   ds117: {
@@ -706,7 +706,7 @@ const DATOS_NORMA = {
   }
 };
 
-// α de Of.96 (ec. 6-9) y NCh433:2026 (ec. 9)
+// α de Of.96 mod.2009 (ec. 9) y NCh433:2026 (ec. 9)
 function alfaNCh(T, T0, p){ const r = T / T0; return (1 + 4.5 * Math.pow(r, p)) / (1 + Math.pow(r, 3)); }
 
 // Sae del D.S. 117 [cm/s²] (figura del Art. 13; αAA, αVV, αDD ya multiplicados por Z)
@@ -895,9 +895,9 @@ const VERIF_NORMA = {
     QminTxt: "Qmín = I·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 6.4, R = 7
     CmaxTxt: "Cmáx = 0,35·S·A0/g (R = 7)",
-    citaQ: "NCh433 Of.96, 6.3.7.1 (Qmín), 6.3.7.2 (Qmáx), 6.2.3.1 y Tabla 6.4 (fila 8.1)",
+    citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1 (Qmín), 6.3.7.2 (Qmáx), 6.2.3.1 y Tabla 6.4 (fila 8.1)",
     lim: 0.002, limTxt: "Δ ≤ 0,002·h en el centro de masas",
-    citaD: "NCh433 Of.96, 5.9.1 y 5.9.2 (fila 9.1)"
+    citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2 (fila 9.1)"
   },
   ds117: {
     Qmin: (I, S, A0, P) => I * A0 * P / 6,
@@ -1314,7 +1314,7 @@ function htmlExportar(R){
    ETAPA 8 – TRAZABILIDAD NORMATIVA Y MEMORIA DE CÁLCULO
    ===================================================================== */
 const CITA_EXTRA = {
-  of96:  {modos:"NCh433 Of.96, 6.3.3 (fila 10.1)", comb:"NCh433 Of.96, 6.3.6.2, ec. 6-12 a 6-15: CQC (fila 10.1)"},
+  of96:  {modos:"NCh433 Of.96 mod.2009, 6.3.3 (fila 10.1)", comb:"NCh433 Of.96 mod.2009, 6.3.6.2, ec. 12 a 15: CQC (fila 10.1)"},
   ds117: {modos:"NCh433 Of.96 mod.2009, 6.3.3 (fila 10.2)", comb:"NCh433 Of.96 mod.2009, 6.3.6.2, ec. 12 a 15: CQC (fila 10.2)"},
   n2026: {modos:"NCh433:2026, 6.3.2 (fila 10.3)", comb:"NCh433:2026, 6.3.5.2: CQC (fila 10.3)"}
 };
@@ -1325,7 +1325,6 @@ function filasTrazabilidad(R){
   add("Todas", "f'c (" + p.grado + ")", fmt(p.fc,0) + " MPa", NORMA.citaGrados, "");
   add("Todas", "Grado mínimo para H.A.", "G17", NORMA.citaGradoMin, "validación de la entrada");
   add("Todas", "Ec = 4700·√f'c", fmt(p.Ec_MPa,1) + " MPa", "ACI 318S-08 8.5.1 (adoptado por D.S. 60) · ACI 318-19 19.2.2.1(b) (adoptado por NCh430:2026) (filas 12.4 y 12.5)", "hormigón de peso normal");
-  add("Todas", "g", "9,81 m/s² · 981 cm/s²", "D.S. 117, Art. 13 (fila 1.2)", "P = Σm·g y conversión de Sa");
   for (const e of esp){
     const D = e.D, s = e.suelo, V = VERIF_NORMA[e.clave], C = CITA_EXTRA[e.clave], n = e.nombre;
     add(n, "A0 (zona " + d.zona + ")", fmt(e.A0,2) + " g", D.citaA0);
@@ -1563,7 +1562,7 @@ function calcular(){
     return null;
   }
   if (modal.pctConsiderado < 90 - 1e-9){
-    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 6.3.3; mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: aumente «Modos a considerar».`;
+    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: aumente «Modos a considerar».`;
     $("msgWarn").className = "msgbox warn";
     $("msgWarn").innerHTML = ($("msgWarn").innerHTML ? $("msgWarn").innerHTML.replace("</ul>", "<li><b>" + esc(extra) + "</b></li></ul>")
                                                     : "<h3>Avisos:</h3><ul><li><b>" + esc(extra) + "</b></li></ul>");

@@ -7,6 +7,7 @@
 | Claude (claude.ai, proyecto "Tarea 3 Ingeniería Sísmica") | | Chats 1–4 |
 | Claude (chat con acceso a la carpeta del grupo y a un entorno para ejecutar código) | Claude Opus 5.5 | Chat 2: construcción y pruebas automatizadas de `programa.html` |
 | Claude (chat con acceso a la carpeta del grupo, entorno Python/numpy y navegador automático) | Claude Opus 5.5 | Chat 3: verificación independiente (`verificacion.md`); el programa se ejecutó como caja negra, sin leer su código |
+| Claude (chat con acceso al repositorio GitHub y a la carpeta `01_normas`) | Claude Opus 5.5 | Revisión normativa: PDF → `parametros_normativos.md` → `programa.html` (rama `normas`) |
 
 ## 2. Instrucciones principales (prompts)
 
@@ -15,6 +16,7 @@
 | 1 | Parámetros normativos | Ver 00_guia/prompts_chats.md | |
 | 2 | Programa | Ver 00_guia/prompts_chats.md (prompt del Chat 2, con el nombre `programa.html`). Se construyó en 8 etapas, revisando cada una antes de seguir. Indicaciones agregadas durante el chat: «apegarse al enunciado y a las normas», «guardar todo lo que haya que verificar para una revisión manual» y «un solo archivo vigente más copias por etapa». | 12–13-12-2026 |
 | 3 | Verificación | Ver 00_guia/prompts_chats.md. Pide: deducción del caso de 2 pisos, caso numérico resuelto a mano por norma, casos límite con código independiente y tablas Independiente / Programa / Error %, **sin leer el código de `programa.html`**. Indicación agregada: que la IA ejecutara ella misma el programa. | 13-12-2026 |
+| Rev. | Revisión normativa | Revisar en dos pasos (PDF contra `parametros_normativos.md`; documento contra los bloques `NORMA`, `DATOS_NORMA` y `VERIF_NORMA` de `programa.html`), mirando la imagen de cada página, sin usar memoria y sin corregir nada sin aprobación. | 27-12-2026 |
 | 4 | Informe | Ver 00_guia/prompts_chats.md | |
 
 ## 3. Errores o invenciones de la IA detectados (mínimo 3)
@@ -64,6 +66,24 @@
 - **Evidencia:** `claude/verificacion.md`, sección C.4.
 - **Lección:** la comparación cruzada sirve en los dos sentidos. Una discrepancia no significa automáticamente que el programa esté mal: también puede estarlo la verificación.
 
+### Error N°5
+- **Fecha / chat:** 27-12-2026 / revisión normativa. El error venía del Chat 1 y se arrastró al Chat 2.
+- **Qué dijo la IA:** en `parametros_normativos.md` y en `programa.html`, NCh433 Of.96 mezclaba dos ediciones de la misma norma:
+  - A0, suelos, espectro, R y R0, R*, cortes, deriva y modos (filas 1.1, 3.1, 4.1, 5.1, 6.1, 7.1, 8.1, 9.1 y 10.1) se citaban de la impresión de 1996, con ecuaciones «6-8», «6-9», «6-10», etc.;
+  - I (fila 2.1) se citaba de la versión modificada en 2009, porque es la que tiene las categorías I–IV.
+
+  La regla del proyecto dice «no mezclar versiones».
+- **Valor o fórmula correcta (con norma, artículo o tabla):** los valores son idénticos en ambas ediciones. Se comprobó con la imagen de cada página de las dos. Por ejemplo:
+  - Tabla 6.2: PDF 38 en 1996 y PDF 43 en mod.2009;
+  - Tabla 5.1, «Pórticos – Hormigón armado» R = 7, R0 = 11: PDF 30 en 1996 y PDF 35 en mod.2009;
+  - R*: ec. 6-10 en 1996 y ec. 10 en mod.2009;
+  - corte basal: 6.3.7.1 y 6.3.7.2, en PDF 37 en 1996 y PDF 42 en mod.2009.
+
+  Lo que estaba mal era la fuente citada, no el número.
+- **Cómo se detectó:** en la revisión de dos pasos (PDF → documento → programa). La IA marcó la mezcla como observación O1 y el grupo decidió que Of.96 se cita siempre en su versión modificada en 2009.
+- **Cómo se corrigió:** se reescribieron las citas de esas filas con las páginas, cláusulas y ecuaciones de la mod.2009, en el documento y en los textos de cita del programa (`DATOS_NORMA.of96`, `VERIF_NORMA.of96`, `CITA_EXTRA.of96` y dos comentarios). Ningún número del programa cambió.
+- **Evidencia:** commit en la rama `normas`; `parametros_normativos.md`, sección 5.
+
 ## 4. Registro continuo
 
 | Fecha | Chat | Descripción breve | ¿Error de IA? | Acción |
@@ -85,3 +105,7 @@
 | 13-12-2026 | 3 | Redondeos mal hechos en 4 valores del cálculo a mano de la verificación (f2, Γ1, u1 de Of.96 y R* de N = 1). | Sí | Ver Error N°4. |
 | 13-12-2026 | 3 | Al resumir el Error N°4 en el chat, la IA invirtió la fila de Γ1: puso «decía 10,6614 → correcto 10,6615», cuando era al revés. El documento sí lo tenía bien. | Sí (menor) | Corregido en el chat y en esta bitácora. |
 | 13-12-2026 | 3 | Límite declarado: la verificación es independiente en el código, pero usa las mismas decisiones del grupo (A1 SRSS, A6, A7). Si una decisión fuera incorrecta, el programa y la verificación coincidirían en el error. | Limitación | Mencionarlo en el informe. |
+| 27-12-2026 | Rev. | Revisión PDF → `parametros_normativos.md` → `programa.html`, mirando la imagen de cada página citada. Ningún valor ni fórmula distinto. | No | Tabla de revisión entregada en el chat. |
+| 27-12-2026 | Rev. | Of.96 citada de dos ediciones distintas (1996 y mod.2009). | Sí | Ver Error N°5. |
+| 27-12-2026 | Rev. | El programa citaba el D.S. 117, Art. 13 como fuente de g (9,81 m/s² y 981 cm/s²) para las tres normas, aunque Of.96 y 2026 no dan ese valor y g es solo una constante de unidades. Esto corrige la anotación del 13-12 que daba la cita por buena. | Sí (cita) | Se quitó la cita (O2). |
+| 27-12-2026 | Rev. | La IA no pudo dejar `01_normas` en solo lectura, porque la carpeta del grupo ya estaba conectada con escritura. Solo leyó y no escribió en ella. | Limitación | – |
