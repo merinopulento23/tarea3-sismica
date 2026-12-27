@@ -1165,7 +1165,7 @@ function htmlVerificaciones(props, esp){
      <tr><td class="l">Q0 (SRSS)</td><td>${fmt(r.Q0,2)} kN</td><td class="l small">Q0/P = ${fmt(r.Q0P,5)}</td></tr>
      <tr><td class="l">Resultado</td><td colspan="2" class="l">${
        v.caso === "ok" ? '<span class="okt">CUMPLE</span>: Qmín ≤ Q0 ≤ Qmáx. No se escala (factor 1,0).'
-       : v.caso === "bajo" ? `<span class="badt">Q0 &lt; Qmín</span>: se <b>deben</b> multiplicar desplazamientos y solicitaciones por Qmín/Q0 = <b>${fmt(v.fSol,4)}</b>. Q0 escalado = ${fmt(v.Q0Dis,2)} kN.`
+       : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span>: se <b>deben</b> multiplicar desplazamientos y solicitaciones por Qmín/Q0 = <b>${fmt(v.fSol,4)}</b>. Q0 escalado = ${fmt(v.Q0Dis,2)} kN.`
        : `<span class="warnt">Q0 &gt; Qmáx</span>: las solicitaciones <b>pueden</b> multiplicarse por Qmáx/Q0 = <b>${fmt(v.fOpc,4)}</b> (Q0 reducido = ${fmt(v.Qmax,2)} kN). Esto no rige para los desplazamientos. Las tablas muestran las fuerzas sin reducir.`
      }</td></tr>
     </table></div>
@@ -1258,7 +1258,10 @@ function graficoSVG(o){
   });
   (o.refPoly || []).forEach(r => {
     s += `<polyline fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 3" points="${r.pts.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
-    if (r.texto){ const p = r.pts[0]; s += `<text x="${X(p[0])-5}" y="${Y(p[1])-6}" text-anchor="end" fill="#b42318" font-size="11.5">${esc(r.texto)}</text>`; }
+    if (r.texto){   // rótulo a la izquierda de la línea; si no cabe (deriva >> límite), a la derecha, con halo blanco
+      const p = r.pts[0], xl = X(p[0]), derecha = xl - 5 - r.texto.length * 6.4 < m.l + 2;
+      s += `<text x="${derecha ? xl + 5 : xl - 5}" y="${Y(p[1])-6}" text-anchor="${derecha ? "start" : "end"}" fill="#b42318" font-size="11.5" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(r.texto)}</text>`; }
+
   });
   const hits = [];
   for (const se of o.series){
