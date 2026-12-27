@@ -76,6 +76,8 @@
   .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
   button{font:inherit;font-size:14px;padding:7px 15px;border-radius:4px;border:1px solid #9aa6b8;background:#fff;color:var(--ink);cursor:pointer}
   button:hover{background:#eef1f5}
+  button.gris{background:#dfe3e9;border-color:#8a94a4}
+  button.gris:hover{background:#d1d7df}
   button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
   button.primary:hover{background:#173f75}
 
@@ -256,7 +258,6 @@
   <a href="#sec-1"><span class="l">1</span>Edificio y material</a>
   <a href="#sec-2"><span class="l">2</span>Datos por piso</a>
   <a href="#sec-3"><span class="l">3</span>Acción sísmica y normas</a>
-  <div class="navcalc"><button type="button" class="primary" id="btnCalcNav">Validar y calcular</button></div>
   <div class="grupo">Resultados</div>
   <a href="#resultados" class="off" data-res><span class="l">★</span>Resumen</a>
   <a href="#sec-a" class="off" data-res><span class="l">a)</span>Propiedades</a>
@@ -277,14 +278,13 @@
 <div class="card" id="ayuda">
   <h2>Cómo usar este programa</h2>
   <ol class="pasos">
-    <li><b>Complete los datos</b> de las secciones 1, 2 y 3 (vienen cargados los datos de un ejemplo). El dibujo del edificio se actualiza mientras escribe.</li>
-    <li><b>Presione «Validar y calcular»</b> (abajo o en el índice de la izquierda).</li>
-    <li><b>Lea los resultados.</b> Arriba aparece un resumen; el detalle va de a) a i). Si hay errores, aparecen en un recuadro rojo y el campo queda marcado: corríjalo y vuelva a calcular.</li>
+    <li><b>Complete los datos</b> de las secciones 1, 2 y 3.</li>
+    <li><b>Presione «Validar y calcular».</b></li>
+    <li><b>Lea los resultados.</b> Si hay un error, el programa indica qué corregir.</li>
   </ol>
   <div class="formato">
     <div><b>Decimales</b>: con punto, por ejemplo <code>3.5</code>. Si escribe una coma, el programa la cambia por punto.</div>
     <div><b>Datos por piso</b>: una casilla por piso, del piso 1 (abajo) al techo. Con Enter pasa al piso siguiente.</div>
-    <div><b>Pegar varios valores</b>: copie una columna de Excel, o una lista como <code>3.5 3 3 3</code>, y péguela en la casilla del primer piso que corresponda.</div>
   </div>
 </div>
 
@@ -398,7 +398,7 @@
   <div class="btns">
     <button type="button" class="primary" id="btnCalc">Validar y calcular</button>
     <button type="button" id="btnEj">Cargar ejemplo (5 pisos)</button>
-    <button type="button" id="btnEj2">Cargar caso de verificación (2 pisos iguales)</button>
+    <button type="button" class="gris" id="btnEj2" title="Caso que pide el enunciado, parte 2 a)">Cargar caso del enunciado, 2 a): 2 pisos iguales</button>
     <button type="button" id="btnClear">Borrar todo</button>
   </div>
 </div>
@@ -1739,28 +1739,6 @@ function comaAPunto(el){
   const pos = el.selectionStart; el.value = el.value.replace(/,/g, "."); el.setSelectionRange(pos, pos);
 }
 
-// Pegar varios valores: llena hacia arriba desde el piso elegido (y varias columnas si vienen de Excel).
-function pegarPisos(ev){
-  const el = ev.target; if (!el.dataset || !el.dataset.c) return;
-  const txt = (ev.clipboardData || window.clipboardData).getData("text").trim();
-  if (!/[\s;*]/.test(txt)) return;                  // un solo valor: pegado normal
-  ev.preventDefault();
-  const cols = ["h","n","m"], c0 = cols.indexOf(el.dataset.c), i0 = Number(el.dataset.i), N = nPisos();
-  let filas;
-  if (txt.includes("\t")) filas = txt.split(/\r?\n/).map(f => f.split("\t").map(t => t.trim()));
-  else {
-    filas = [];
-    txt.replace(/\s*\*\s*/g, "*").split(/[;\s]+/).forEach(t => {
-      const rep = t.match(/^(\d+)\*(.+)$/);
-      for (let k = 0; k < (rep ? Math.min(Number(rep[1]), 99) : 1); k++) filas.push([rep ? rep[2] : t]);
-    });
-  }
-  filas.forEach((f, k) => f.forEach((t, j) => { if (c0 + j < 3 && i0 + k < N) PISOS[cols[c0 + j]][i0 + k] = t.replace(/,/g, "."); }));
-  armarPisos(); $(el.id).focus();
-  const sobran = i0 + filas.length - N;
-  if (sobran > 0){ $("pisosEstado").style.color = "var(--err)"; $("pisosEstado").textContent = `✗ Pegó ${filas.length} valores desde el piso ${i0+1}, pero N = ${N}: ${sobran === 1 ? "se descartó el último" : "se descartaron los últimos " + sobran}.`; }
-}
-
 function limpiarMensajes(){
   ["msgErr","msgWarn","msgOk"].forEach(id => { $(id).className = "msgbox"; $(id).innerHTML = ""; });
   document.querySelectorAll(".field.bad").forEach(f => f.classList.remove("bad"));
@@ -1874,7 +1852,6 @@ function resumenDatos(d){
   ["a","beta","todos_h","todos_n","todos_m"].forEach(id => $(id).addEventListener("input", () => comaAPunto($(id))));
   const cuerpo = $("gridCuerpo");
   cuerpo.addEventListener("input", ev => { const el = ev.target; comaAPunto(el); PISOS[el.dataset.c][Number(el.dataset.i)] = el.value; actualizarEnVivo(); });
-  cuerpo.addEventListener("paste", pegarPisos);
   cuerpo.addEventListener("keydown", ev => {      // Enter y flechas: cambia de piso en la misma columna
     const d = {Enter:1, ArrowDown:1, ArrowUp:-1}[ev.key]; if (!d) return;
     ev.preventDefault();
@@ -1944,7 +1921,6 @@ PRES.despues = function(ev, destino){
     if (ev.target.id !== "modosSel") return;
     $("modos").value = ev.target.value; calcular(); PRES.despues(null, "sec-b");
   });
-  $("btnCalcNav").addEventListener("click", () => $("btnCalc").click());
   $("btnClear").addEventListener("click", () => PRES.indice(false));
   window.addEventListener("scroll", () => { if (!PRES.pend){ PRES.pend = true; requestAnimationFrame(PRES.marcar); } }, {passive:true});
   PRES.indice(false);

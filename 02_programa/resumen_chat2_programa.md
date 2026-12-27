@@ -28,7 +28,7 @@ Nota: el nombre del archivo es `programa.html`, tal como se pidió en el chat; e
 1. Abrir `programa.html` con doble clic (Chrome, Edge o Firefox). No necesita internet.
 2. Completar el formulario (viene un ejemplo cargado):
    - **N** (lista de 1 a 15), **grado G** (lista de G17 a G60), **a** [cm] y **β** (por defecto 1.0). Siempre se calcula con todos los modos; en la sección b) de los resultados se puede elegir combinar menos.
-   - **h** [m], **n** y **m** [t]: una casilla por piso, del piso 1 (abajo) al piso N (techo). «Igual en todos» llena la columna completa. También se puede pegar una columna de Excel o una lista (`3.5 3 3 3`, `5*3.0`).
+   - **h** [m], **n** y **m** [t]: una casilla por piso, del piso 1 (abajo) al piso N (techo). «Igual en todos» llena la columna completa.
    - Los decimales van con **punto**; si se escribe una coma, el programa la cambia por punto.
    - **Normas** (una, varias o todas), **zona** 1–3, **caso de suelo** a–d, **categoría** I–IV.
 3. Presionar **Validar y calcular**. Si hay errores, aparecen en rojo arriba y el campo queda marcado.
@@ -46,7 +46,7 @@ Nota: el nombre del archivo es `programa.html`, tal como se pidió en el chat; e
 | h) Trazabilidad | Cada parámetro normativo usado, con valor, norma, artículo/tabla y fila de `parametros_normativos.md` |
 | i) Memoria de cálculo | Un modo y un piso elegidos, con fórmulas y valores reemplazados |
 
-Botones extra: «Cargar ejemplo (5 pisos)», «Cargar caso de verificación (2 pisos iguales)» (para la parte 2a) y «Borrar todo».
+Botones extra: «Cargar ejemplo (5 pisos)», «Cargar caso del enunciado, 2 a): 2 pisos iguales» (para la parte 2a) y «Borrar todo».
 
 ## 4. Qué se hizo en cada etapa
 
