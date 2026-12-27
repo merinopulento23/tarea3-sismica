@@ -104,7 +104,7 @@
     <div class="field" id="f_N">
       <label for="N">Número de pisos N <span class="unit">(–)</span></label>
       <input type="text" id="N" inputmode="numeric">
-      <div class="help">Entero de 1 a 30. Cada piso es un grado de libertad.</div>
+      <div class="help">Entero de 1 a 15. Cada piso es un grado de libertad.</div>
     </div>
     <div class="field" id="f_G">
       <label for="G">Grado del hormigón G <span class="unit">(NCh170:2016)</span></label>
@@ -242,7 +242,7 @@ const NORMA = {
 };
 
 const NORMAS_NOMBRE = {of96:"NCh433 Of.96", ds117:"D.S. N°117", n2026:"NCh433:2026"};
-const N_MAX = 30;   // el enunciado exige al menos N = 10
+const N_MAX = 15;   // el enunciado exige al menos N = 10; el grupo fijó 15 como máximo (27-12-2026)
 
 /* ===================== utilidades de formato ===================== */
 function fmt(x, dec){            // número con coma decimal

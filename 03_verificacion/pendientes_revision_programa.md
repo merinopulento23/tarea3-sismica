@@ -55,7 +55,7 @@ Comparar cada número del código con el documento y, si se quiere, con el PDF.
 - [ ] Probar los mensajes de error de la tabla de la etapa 1 (largo del vector, negativos, G27, G15, N fuera de rango, sin norma).
 - [ ] Rangos de los avisos que no bloquean el cálculo: a entre 20 y 150 cm, h entre 2 y 8 m y β > 1. No son normativos: decidir si se dejan.
 - [ ] Entrada con coma decimal, «;» y la notación `5*3,0`.
-- [ ] Límite N ≤ 30 (el enunciado pide al menos 10).
+- [ ] Límite N ≤ 15 (el enunciado pide al menos 10; el grupo lo bajó de 30 a 15 el 27-12-2026).
 
 ## D2. Gráficos (etapa 6)
 
