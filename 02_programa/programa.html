@@ -176,6 +176,58 @@
   .tablewrap tr > th:first-child:not(:only-child){background:#f1f3f6}
   .tablewrap tr:first-child > th:first-child{background:#e9edf2}
   @media (max-width:1180px){ .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
+
+  /* ---- parte 4: gráficos ---- */
+  .graf .btnpng{position:absolute;bottom:2px;right:2px;font-size:11.5px;padding:1px 8px;border-color:var(--line2);color:var(--muted);opacity:.75}
+  .graf:hover .btnpng{opacity:1}
+  .solo-imp{display:none}
+
+  /* ---- parte 4: impresión / PDF para el informe ---- */
+  @page{size:A4 portrait;margin:13mm 12mm 14mm}
+  @media print{
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    html{scroll-behavior:auto}
+    body{background:#fff;font-size:9.5pt;line-height:1.35}
+    header{background:#fff;color:var(--ink);padding:0 0 4px;border-bottom:1.5px solid var(--ink)}
+    header h1{font-size:13pt} header p{color:var(--muted);font-size:8.5pt}
+    .layout{display:block;padding:0;max-width:none}
+    nav.indice,#ayuda,#form,.card .btns,#msgOk,.btnpng,.graf .tip,.cruz,
+    #sec-g,#sec-g ~ *:not(#sec-h):not(#sec-h ~ *),button,select{display:none !important}
+    .solo-imp{display:block}
+    .no-imp,#sec-f + p.small,.grafgrid1 + p.small{display:none !important}
+    #fechaImpresion{font-size:8pt;color:var(--muted);margin:2px 0 8px}
+    .card{border:0;padding:0;margin:0;border-radius:0}
+    .card#resultados > h2{display:none}
+    .msgbox{break-inside:avoid;padding:6px 10px}
+    h3.sec{break-before:page;margin:0 0 6px;font-size:12.5pt}
+    h3.sec,h4,h3{break-after:avoid}
+    h4{font-size:10.5pt;margin:10px 0 4px}
+    p,li{orphans:3;widows:3}
+    .small{font-size:8pt}
+    .resclave{break-inside:avoid;background:#fff;padding:8px 10px}
+    .kpi .val{font-size:14pt} .ncard .vgr{font-size:15pt}
+    .kpis{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px}
+    .ncard{padding:6px 8px} .ncard .ver{padding:3px 8px;margin:3px 0 5px} .ncard .vet{font-size:7.5pt}
+    table.kv{font-size:7.6pt} table.kv td{padding:1.5px 1px;white-space:nowrap}
+    table.kv td.l:last-child{white-space:normal}
+    .normas{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .ncard,.veredicto,.graf,figure,.kpi{break-inside:avoid}
+    table{font-size:7.8pt}
+    th,td{padding:1.5px 5px}
+    .tablewrap{max-height:none;overflow:visible;border:0;width:auto;zoom:var(--zimp,1)}
+    .tablewrap > table{border-collapse:collapse}
+    .tablewrap th,.tablewrap td{border:0.5pt solid #b9c0cb}
+    .tablewrap tr:first-child th,.tablewrap thead th,.tablewrap tr > :first-child{position:static;box-shadow:none}
+    thead{display:table-header-group}
+    tr{break-inside:avoid}
+    .tablewrap tr:nth-child(even){background:#fff}
+    details > summary{display:none}
+    details:not([open]){display:none}
+    .grafgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+    .grafgrid1 .graf svg{max-width:100% !important}
+    .leyenda{margin-left:40px;font-size:8.5pt}
+    ol.memo{line-height:1.45}
+  }
 </style>
 </head>
 <body>
@@ -206,6 +258,7 @@
   <a href="#sec-h" class="off" data-res><span class="l">h)</span>Trazabilidad</a>
   <a href="#sec-i" class="off" data-res><span class="l">i)</span>Memoria de cálculo</a>
   <div class="navnota" id="navNota">Los resultados se habilitan al calcular.</div>
+  <div class="navcalc"><button type="button" id="btnImprimir" title="Abre el cuadro de impresión; elija «Guardar como PDF» para el informe">Imprimir / guardar PDF</button></div>
 </nav>
 
 <main>
@@ -358,6 +411,7 @@
 
 <div class="card" id="resultados">
   <h2>Resultados</h2>
+  <div class="solo-imp" id="fechaImpresion"></div>
   <div id="resBody"><p class="pending">Presione «Validar y calcular» para ver los resultados.</p></div>
 </div>
 
@@ -1790,7 +1844,7 @@ PRES.observar = function(){ PRES.marcar(); };
 // Se ejecuta después de calcular() (se registra después, así que corre en segundo lugar).
 PRES.despues = function(){
   const ok = !$("msgErr").classList.contains("err") && !!document.querySelector("#resBody h3.sec");
-  if (ok) PRES.resumen();
+  if (ok){ PRES.resumen(); PRES.prepararResultados(); }
   PRES.rotular();
   PRES.indice(ok);
   if (ok) $("resultados").scrollIntoView({behavior:"smooth", block:"start"});
@@ -1924,10 +1978,110 @@ PRES.resumen = function(){
   }
   h += `</div>
     <p class="small" style="margin:8px 0 0">Q0 y Q0/P: combinación SRSS sin escalar (sección d). Δ/h de diseño: con el factor Qmín/Q0 cuando corresponde (sección e).
-    El detalle de cada valor está en las secciones a) a i) — use el índice de la izquierda.</p>
+    El detalle de cada valor está en las secciones a) a i)<span class="no-imp"> — use el índice de la izquierda</span>.</p>
   </section>`;
   $("resBody").insertAdjacentHTML("afterbegin", h);
 };
+
+/* ---------- Tablas, gráficos e impresión (solo presentación) ---------- */
+
+// La primera fila de encabezados pasa a <thead>: así se repite en cada hoja al imprimir.
+PRES.encabezados = function(raiz){
+  (raiz || $("resBody")).querySelectorAll("table").forEach(t => {
+    if (t.tHead || t.classList.contains("kv")) return;
+    const f = t.rows[0];
+    if (f && f.cells.length && [...f.cells].every(c => c.tagName === "TH")){
+      const th = t.createTHead(); th.appendChild(f);
+    }
+  });
+};
+
+// Factor de reducción para que las tablas anchas quepan en una hoja A4 vertical al imprimir.
+PRES.ajusteImpresion = function(){
+  const ANCHO_HOJA = 700;   // px disponibles en A4 con los márgenes de @page
+  const FACTOR = 0.78;      // la letra impresa es ~78 % de la de pantalla
+  document.querySelectorAll("#resBody .tablewrap").forEach(w => {
+    const t = w.querySelector("table"); if (!t) return;
+    const z = Math.min(1, ANCHO_HOJA / Math.max(1, t.scrollWidth * FACTOR));
+    w.style.setProperty("--zimp", z.toFixed(3));
+  });
+};
+
+// Botón «PNG» en cada gráfico: descarga la imagen con su leyenda, a doble resolución.
+PRES.botonesPNG = function(){
+  document.querySelectorAll("#resBody .graf").forEach(div => {
+    if (div.querySelector(".btnpng")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btnpng"; b.textContent = "PNG";
+    b.title = "Descargar este gráfico como imagen PNG (para el informe)";
+    b.addEventListener("click", () => PRES.descargarPNG(div));
+    div.appendChild(b);
+  });
+};
+PRES.descargarPNG = function(div){
+  const svg = div.querySelector("svg.plot"); if (!svg) return;
+  const vb = svg.viewBox.baseVal, W = vb.width, H = vb.height;
+  // leyenda: la propia del gráfico o la común del grupo de perfiles
+  let ley = div.querySelector(".leyenda");
+  const grid = div.parentElement;
+  if (!ley && grid && grid.classList.contains("grafgrid") && grid.previousElementSibling && grid.previousElementSibling.classList.contains("leyenda"))
+    ley = grid.previousElementSibling;
+  let gLey = "", altoLey = 0;
+  if (ley){
+    let x = 10, y = 6;                      // si no cabe en el ancho, sigue en otra línea
+    ley.querySelectorAll(":scope > span").forEach(sp => {
+      const mini = sp.querySelector("svg"), nombre = sp.textContent.trim(), ancho = 52 + nombre.length * 6.6;
+      if (x > 10 && x + ancho > W){ x = 10; y += 20; }
+      gLey += `<g transform="translate(${x} ${y})">${mini ? mini.innerHTML : ""}<text x="40" y="10" font-size="12" fill="#1b2130">${esc(nombre)}</text></g>`;
+      x += ancho;
+    });
+    altoLey = y + 18;
+  }
+  const copia = svg.cloneNode(true);
+  copia.querySelectorAll(".cruz").forEach(n => n.remove());
+  const total = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H + altoLey}" viewBox="0 0 ${W} ${H + altoLey}" font-family="Segoe UI, Arial, sans-serif">
+    <rect width="100%" height="100%" fill="#fff"/>${gLey}<g transform="translate(0 ${altoLey})">${copia.innerHTML}</g></svg>`;
+  const img = new Image(), k = 2;
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = W * k; c.height = (H + altoLey) * k;
+    const ctx = c.getContext("2d"); ctx.scale(k, k); ctx.drawImage(img, 0, 0);
+    c.toBlob(bl => {
+      const a = document.createElement("a");
+      const tit = (svg.getAttribute("aria-label") || "grafico").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 60) || "grafico";
+      a.href = URL.createObjectURL(bl); a.download = "tarea3_" + tit + ".png";
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }, "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(total);
+};
+
+// Antes de imprimir: encabezados repetibles, ajuste de tablas anchas, fecha, y matrices
+// completas abiertas si el edificio es chico (N ≤ 12); después se deja todo como estaba.
+PRES.antesImprimir = function(){
+  PRES.encabezados(); PRES.ajusteImpresion();
+  const f = $("fechaImpresion");
+  if (f) f.textContent = "Impreso el " + new Date().toLocaleString("es-CL") + " · programa.html";
+  PRES.abiertos = [];
+  if (ULTIMO && ULTIMO.props.N <= 12)
+    document.querySelectorAll("#resBody details:not([open])").forEach(d => { d.open = true; PRES.abiertos.push(d); });
+  PRES.ajusteImpresion();
+};
+PRES.despuesImprimir = function(){
+  (PRES.abiertos || []).forEach(d => d.open = false); PRES.abiertos = [];
+};
+
+PRES.prepararResultados = function(){
+  PRES.encabezados(); PRES.botonesPNG(); PRES.ajusteImpresion();
+  ["memNorma", "memModo", "memPiso"].forEach(id => { const s = $(id); if (s) s.addEventListener("change", () => PRES.encabezados($("memCuerpo"))); });
+};
+
+(function iniciarImpresion(){
+  window.addEventListener("beforeprint", PRES.antesImprimir);
+  window.addEventListener("afterprint", PRES.despuesImprimir);
+  $("btnImprimir").addEventListener("click", () => window.print());
+})();
 </script>
 </body>
 </html>
