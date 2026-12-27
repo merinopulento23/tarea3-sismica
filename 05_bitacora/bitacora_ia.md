@@ -109,3 +109,4 @@
 | 27-12-2026 | Rev. | Of.96 citada de dos ediciones distintas (1996 y mod.2009). | Sí | Ver Error N°5. |
 | 27-12-2026 | Rev. | El programa citaba el D.S. 117, Art. 13 como fuente de g (9,81 m/s² y 981 cm/s²) para las tres normas, aunque Of.96 y 2026 no dan ese valor y g es solo una constante de unidades. Esto corrige la anotación del 13-12 que daba la cita por buena. | Sí (cita) | Se quitó la cita (O2). |
 | 27-12-2026 | Rev. | La IA no pudo dejar `01_normas` en solo lectura, porque la carpeta del grupo ya estaba conectada con escritura. Solo leyó y no escribió en ella. | Limitación | – |
+| 27-12-2026 | Rev. | Decisión del grupo: solo se usa la denominación G de NCh170:2016. Se quitó del documento la fila 11.2 (grados H del D.S. 60), que el programa no usaba. | No (decisión) | Fila eliminada. |
