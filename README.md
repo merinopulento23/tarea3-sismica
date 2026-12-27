@@ -6,7 +6,15 @@ Programa de análisis modal espectral para un edificio plano de marcos de hormig
 
 ## Cómo usar el programa
 
-Abrir `02_programa/programa.html` con doble clic (Chrome, Edge o Firefox). Es un solo archivo HTML + JavaScript, sin librerías y sin internet.
+En línea: https://merinopulento23.github.io/tarea3-sismica/02_programa/programa.html
+
+Sin internet: abrir `02_programa/programa.html` con doble clic (Chrome, Edge o Firefox). Es un solo archivo HTML + JavaScript, sin librerías y sin internet.
+
+## Estado (27-12-2026)
+
+- Se trabaja solo en la rama **`diseno`**, que une los cálculos de `programa`, las citas de `normas` y el diseño nuevo. A `main` entra solo lo que apruebe la revisión.
+- N va de 1 a 15 pisos. La deriva es |uᵢ − uᵢ₋₁| con los desplazamientos ya combinados por SRSS (decisión del grupo).
+- Falta: revisión manual del grupo, informe en PDF, manual de una página y bitácora final.
 
 ## Qué hay en el repositorio
 
@@ -16,6 +24,7 @@ Abrir `02_programa/programa.html` con doble clic (Chrome, Edge o Firefox). Es un
 | `02_programa/versiones/` | Copias congeladas de cada etapa (v1 a v8). No se editan: son historial y evidencia para la bitácora. |
 | `02_programa/resumen_chat2_programa.md` | Qué hace el programa, decisiones tomadas y **valores de referencia** para comprobar que sigue calculando bien. |
 | `parametros_normativos.md` | Base normativa: cada valor con su norma, artículo/tabla y página. Todo valor del código sale de aquí. |
+| `03_verificacion/verificacion.md` | Verificación independiente: caso de 2 pisos, casos límite, comparación con el programa y método de deriva (C.6). |
 | `03_verificacion/pendientes_revision_programa.md` | Lista de revisión manual antes de entregar. |
 | `05_bitacora/` | Bitácora de uso de IA y evidencia. |
 | `00_guia/` | Prompts usados en cada chat e instrucciones del proyecto. |
@@ -35,6 +44,7 @@ Los PDF de las normas **no** están en el repositorio (derechos de autor del INN
 ## Flujo básico con Git
 
 ```
+git checkout diseno           # trabajar en la rama diseno
 git pull                      # bajar lo último
 # ... editar 02_programa/programa.html ...
 git add 02_programa/programa.html
