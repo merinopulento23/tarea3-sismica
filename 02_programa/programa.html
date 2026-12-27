@@ -1459,7 +1459,8 @@ function tablasExportables(R){
   // curva del espectro para graficar en Excel
   // Paso de 0,01 s; si eso diera más de 1000 filas (T1 muy largo), se agranda el paso en múltiplos de 0,01 s.
   const Tmax = Math.max(3, Math.ceil(md.T[0] * 1.25 * 2) / 2);
-  const paso = Math.max(1, Math.ceil(Tmax / 0.01 / 1000)) / 100;
+  // 1000 filas = 999 intervalos, porque se incluye T = 0.
+  const paso = Math.max(1, Math.ceil(Tmax / 0.01 / 999 - 1e-9)) / 100;
   const Ts = []; for (let i = 0; i * paso <= Tmax + 1e-9; i++) Ts.push(Math.round(i * paso * 100) / 100);
   T.push({id:"espectro_curvas", titulo:"Curvas de espectro de diseño Sa(T) cada " + fmt(paso, 2) + " s",
     enc:["T [s]"].concat(esp.map(e => "Sa " + e.nombre + " [g]")),
