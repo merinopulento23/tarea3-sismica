@@ -137,6 +137,45 @@
   .formato b{color:var(--ink)}
   @media (max-width:1180px){ .pisos2{grid-template-columns:minmax(0,1fr) 380px} }
   @media (max-width:860px){ .grid3{grid-template-columns:minmax(0,1fr)} .pisos2{grid-template-columns:minmax(0,1fr)} }
+
+  /* ---- parte 3: resumen de resultados clave ---- */
+  .resclave{border:1px solid var(--line2);border-radius:6px;background:#f8f9fb;padding:14px 16px;margin:4px 0 18px}
+  .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
+  .kpi .et{font-size:12px;color:var(--muted)}
+  .kpi .val{font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.25}
+  .kpi .ex{font-size:12px;color:var(--muted)}
+  .kpi.malo{border-color:#f0b4ad;background:var(--err-soft)} .kpi.malo .val{color:var(--err)}
+  .normas{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+  .ncard{background:#fff;border:1px solid var(--line);border-top:5px solid var(--ok);border-radius:5px;padding:10px 12px}
+  .ncard.bad{border-top-color:var(--err)}
+  .ncard .nnom{font-weight:650;font-size:14.5px}
+  .ncard .ver{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:4px 0 8px;padding:6px 10px;border-radius:4px;background:var(--ok-soft)}
+  .ncard.bad .ver{background:var(--err-soft)}
+  .ncard .vet{font-size:12.5px;color:var(--muted)}
+  .ncard .vgr{font-size:22px;font-weight:800;letter-spacing:.02em;color:var(--ok)}
+  .ncard.bad .vgr{color:var(--err)}
+  table.kv{width:100%;font-size:13px}
+  table.kv td{border:0;border-bottom:1px solid #eef0f3;padding:3px 2px}
+  table.kv tr:last-child td{border-bottom:0}
+  table.kv td.l:first-child{color:var(--muted);white-space:nowrap;padding-right:10px}
+
+  /* ---- parte 3: tablas legibles ---- */
+  td,th{font-variant-numeric:tabular-nums}
+  .tablewrap{max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:4px;max-width:100%;width:max-content;margin:4px 0}
+  .tablewrap > table{border-collapse:separate;border-spacing:0}
+  .tablewrap th,.tablewrap td{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .tablewrap tr > :last-child{border-right:0}
+  .tablewrap tr:last-child > *{border-bottom:0}
+  .tablewrap tr:first-child th{position:sticky;top:0;z-index:2;background:#e9edf2;box-shadow:inset 0 -1px 0 var(--line2);vertical-align:bottom}
+  .tablewrap tr > :first-child{position:sticky;left:0;z-index:1;background:inherit}
+  .tablewrap tr:first-child > :first-child{z-index:3}
+  .tablewrap tr{background:#fff}
+  .tablewrap tr:nth-child(even){background:#fafbfc}
+  .tablewrap tr:hover{background:#eef3fb}
+  .tablewrap tr > th:first-child:not(:only-child){background:#f1f3f6}
+  .tablewrap tr:first-child > th:first-child{background:#e9edf2}
+  @media (max-width:1180px){ .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
 </style>
 </head>
 <body>
@@ -712,7 +751,7 @@ function htmlModal(p, r){
   for (let j = 0; j < N; j++){
     const est = j === r.iStar ? ' style="background:var(--acc-soft)"' : "";
     h += `<tr${est}><td>${j+1}${j === r.iStar ? " (T*)" : ""}</td><td>${fmt(r.w[j],4)}</td><td>${fmt(r.f[j],4)}</td><td>${fmt(r.T[j],4)}</td>
-      <td>${fmt(r.Gam[j],4)}</td><td>${fmt(r.Mst[j],4)}</td><td>${fmt(r.pct[j],2)}</td><td>${fmt(r.pctAc[j],2)}</td><td>${j < r.nc ? "sí" : "no"}</td></tr>`;
+      <td>${fmt(r.Gam[j],4)}</td><td>${fmt(r.Mst[j],3)}</td><td>${fmt(r.pct[j],2)}</td><td>${fmt(r.pctAc[j],2)}</td><td>${j < r.nc ? "sí" : "no"}</td></tr>`;
   }
   h += `</table></div>
   <p><b>T* = ${fmt(r.Tstar,4)} s</b> (modo ${r.iStar+1}, el de mayor masa traslacional equivalente M*<sub>n</sub>).
@@ -1080,7 +1119,7 @@ function htmlVerificaciones(props, esp){
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>h [m]</th><th>u diseño [cm]</th><th>Δ diseño [cm]</th><th>Límite ${fmt(V.lim,4)}·h [cm]</th><th>Δ/h [–]</th><th>Estado</th><th>F diseño [kN]</th><th>V diseño [kN]</th>${v.caso==="sobre" ? "<th>V reducido opcional [kN]</th>" : ""}</tr>`;
     for (let i = N - 1; i >= 0; i--)
-      h += `<tr${v.cumplePiso[i] ? "" : ' style="background:var(--err-soft)"'}><td>${i+1}</td><td>${fmt(props.h[i],2)}</td><td>${fmt(v.uDis[i],4)}</td><td>${fmt(v.dDis[i],4)}</td><td>${fmt(v.limite[i],3)}</td>
+      h += `<tr${v.cumplePiso[i] ? "" : ' style="background:var(--err-soft)"'}><td>${i+1}</td><td>${fmt(props.h[i],2)}</td><td>${fmt(v.uDis[i],4)}</td><td>${fmt(v.dDis[i],4)}</td><td>${fmt(v.limite[i],4)}</td>
         <td>${fmt(v.ratio[i],6)}</td><td>${v.cumplePiso[i] ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}</td>
         <td>${fmt(v.FDis[i],2)}</td><td>${fmt(v.VDis[i],2)}</td>${v.caso==="sobre" ? `<td>${fmt(r.V[i]*v.fOpc,2)}</td>` : ""}</tr>`;
     h += `</table></div>
@@ -1751,6 +1790,7 @@ PRES.observar = function(){ PRES.marcar(); };
 // Se ejecuta después de calcular() (se registra después, así que corre en segundo lugar).
 PRES.despues = function(){
   const ok = !$("msgErr").classList.contains("err") && !!document.querySelector("#resBody h3.sec");
+  if (ok) PRES.resumen();
   PRES.rotular();
   PRES.indice(ok);
   if (ok) $("resultados").scrollIntoView({behavior:"smooth", block:"start"});
@@ -1848,6 +1888,46 @@ PRES.esquema = function(){
   ["btnEj", "btnEj2", "btnClear"].forEach(id => $(id).addEventListener("click", PRES.esquema));
   PRES.esquema();
 })();
+
+/* ---------- Resumen de resultados clave (arriba de los resultados) ----------
+   Solo lee ULTIMO (lo que calcular() ya dejó listo) y lo muestra. No calcula ni modifica nada. */
+PRES.resumen = function(){
+  if (!ULTIMO || !document.querySelector("#resBody h3.sec")) return;
+  const {props:p, modal:md, esp} = ULTIMO;
+  const masaOk = md.pctConsiderado >= 90 - 1e-9;
+  const chip = (et, val, extra, cls) => `<div class="kpi${cls ? " " + cls : ""}"><div class="et">${et}</div><div class="val">${val}</div>${extra ? `<div class="ex">${extra}</div>` : ""}</div>`;
+  let h = `<section class="resclave" id="resumenClave" aria-label="Resumen de resultados">
+    <div class="kpis">
+      ${chip("T<sub>1</sub> (modo fundamental)", fmt(md.T[0], 4) + " s", "T* = " + fmt(md.Tstar, 4) + " s (modo " + (md.iStar + 1) + ")")}
+      ${chip("Peso sísmico P", fmt(p.P, 2) + " kN", "Σm = " + fmt(p.masaTotal, 3) + " t")}
+      ${chip("Masa de los modos considerados", fmt(md.pctConsiderado, 2) + " %",
+             md.nc + " de " + md.N + " modos · " + (masaOk ? "≥ 90 % ✓" : "<b>menor que 90 %</b>"), masaOk ? "" : "malo")}
+    </div>
+    <div class="normas">`;
+  for (const e of esp){
+    const r = e.resp, v = e.verif, lim = VERIF_NORMA[e.clave].lim;
+    const corte = v.caso === "ok" ? `<span class="okt">CUMPLE</span> Qmín ≤ Q0 ≤ Qmáx`
+      : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span>: se escala todo × ${fmt(v.fSol, 4)}`
+      : `<span class="warnt">Q0 &gt; Qmáx</span>: fuerzas reducibles × ${fmt(v.fOpc, 4)} (opcional)`;
+    h += `<div class="ncard ${v.cumpleDeriva ? "ok" : "bad"}">
+      <div class="nnom">${esc(e.nombre)}</div>
+      <div class="ver"><span class="vet">Deriva de entrepiso</span><span class="vgr">${v.cumpleDeriva ? "CUMPLE" : "NO CUMPLE"}</span></div>
+      <table class="kv">
+        <tr><td class="l">Q0 (SRSS)</td><td><b>${fmt(r.Q0, 2)}</b> kN</td></tr>
+        <tr><td class="l">Q0/P</td><td><b>${fmt(r.Q0P, 5)}</b></td></tr>
+        <tr><td class="l">Qmín · Qmáx</td><td>${fmt(v.Qmin, 2)} · ${fmt(v.Qmax, 2)} kN</td></tr>
+        <tr><td class="l">Corte basal</td><td class="l">${corte}</td></tr>
+        <tr><td class="l">Δ/h máx de diseño</td><td><b>${fmt(v.ratio[v.iMax], 6)}</b> (piso ${v.iMax + 1})</td></tr>
+        <tr><td class="l">Límite</td><td>${fmt(lim, 4)}</td></tr>
+      </table>
+    </div>`;
+  }
+  h += `</div>
+    <p class="small" style="margin:8px 0 0">Q0 y Q0/P: combinación SRSS sin escalar (sección d). Δ/h de diseño: con el factor Qmín/Q0 cuando corresponde (sección e).
+    El detalle de cada valor está en las secciones a) a i) — use el índice de la izquierda.</p>
+  </section>`;
+  $("resBody").insertAdjacentHTML("afterbegin", h);
+};
 </script>
 </body>
 </html>
