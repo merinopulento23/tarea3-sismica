@@ -1252,9 +1252,11 @@ function tablasExportables(R){
   T.push({id:"trazabilidad", titulo:"Trazabilidad normativa",
     enc:["Norma", "Parámetro", "Valor usado", "Fuente (norma, artículo / tabla)", "Nota"], filas:filasTrazabilidad(R)});
   // curva del espectro para graficar en Excel
-  const Tmax = Math.max(3, Math.ceil(md.T[0] * 1.25 * 2) / 2), paso = 0.01;
-  const Ts = []; for (let t = 0; t <= Tmax + 1e-9; t += paso) Ts.push(Math.round(t * 100) / 100);
-  T.push({id:"espectro_curvas", titulo:"Curvas de espectro de diseño Sa(T) cada 0,01 s",
+  // Paso de 0,01 s; si eso diera más de 1000 filas (T1 muy largo), se agranda el paso en múltiplos de 0,01 s.
+  const Tmax = Math.max(3, Math.ceil(md.T[0] * 1.25 * 2) / 2);
+  const paso = Math.max(1, Math.ceil(Tmax / 0.01 / 1000)) / 100;
+  const Ts = []; for (let i = 0; i * paso <= Tmax + 1e-9; i++) Ts.push(Math.round(i * paso * 100) / 100);
+  T.push({id:"espectro_curvas", titulo:"Curvas de espectro de diseño Sa(T) cada " + fmt(paso, 2) + " s",
     enc:["T [s]"].concat(esp.map(e => "Sa " + e.nombre + " [g]")),
     filas:Ts.map(t => [t].concat(esp.map(e => e.Sa_g(t))))});
   return T;
