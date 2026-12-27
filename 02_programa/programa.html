@@ -5,81 +5,155 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análisis modal espectral – Marcos de H.A. (Tarea 3)</title>
 <style>
+  /* ============ PRESENTACIÓN (solo aspecto; no interviene en ningún cálculo) ============ */
   :root{
-    --bg:#f6f7f9; --card:#ffffff; --ink:#1d2330; --muted:#5d6676; --line:#d9dee6;
-    --acc:#1f5fbf; --acc-soft:#e8f0fc; --err:#b42318; --err-soft:#fdecea;
-    --warn:#8a5a00; --warn-soft:#fff6e0; --ok:#1b7a3d; --ok-soft:#e7f6ec;
+    --bg:#f3f4f6; --card:#ffffff; --ink:#1b2130; --muted:#5a6374; --line:#dde1e7; --line2:#c3cad5;
+    --head:#14243c; --acc:#1d4f91; --acc-soft:#e8eff9;
+    --err:#b42318; --err-soft:#fdecea; --warn:#8a5a00; --warn-soft:#fff6e0; --ok:#17703a; --ok-soft:#e6f4eb;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    --mono:Consolas,"Cascadia Mono","Courier New",monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-  header{background:#17325c;color:#fff;padding:18px 24px}
-  header h1{margin:0;font-size:21px;font-weight:600}
-  header p{margin:4px 0 0;color:#c9d6ea;font-size:13.5px}
-  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;
-        padding:18px 20px;margin-bottom:18px}
-  .card h2{margin:0 0 4px;font-size:17px}
-  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 20px}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--sans)}
+  code{font-family:var(--mono);font-size:13px;background:#eef1f5;border:1px solid var(--line);border-radius:3px;padding:0 4px}
+
+  /* ---- cabecera ---- */
+  header{background:var(--head);color:#fff;padding:12px 24px}
+  header .hwrap{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+  header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.1px}
+  header p{margin:0;color:#b9c7dc;font-size:12.5px}
+
+  /* ---- disposición: índice lateral + contenido ---- */
+  .layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;max-width:1360px;margin:0 auto;padding:18px 18px 70px}
+  main{min-width:0}
+  nav.indice{position:sticky;top:14px;align-self:start;max-height:calc(100vh - 28px);overflow-y:auto;
+             font-size:13.5px;padding:4px 0 12px}
+  nav.indice .grupo{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+             font-weight:700;margin:16px 0 4px 12px}
+  nav.indice .grupo:first-child{margin-top:4px}
+  nav.indice a{display:flex;gap:7px;padding:4px 10px 4px 9px;border-left:3px solid transparent;color:var(--ink);
+             text-decoration:none;border-radius:0 4px 4px 0;line-height:1.35}
+  nav.indice a .l{width:16px;flex:none;color:var(--muted);font-weight:600}
+  nav.indice a:hover{background:#e7ebf0}
+  nav.indice a.activo{border-left-color:var(--acc);background:var(--acc-soft);color:var(--acc);font-weight:600}
+  nav.indice a.activo .l{color:var(--acc)}
+  nav.indice a.off{color:#a2aab6;pointer-events:none}
+  nav.indice a.off .l{color:#b7bec8}
+  nav.indice .navcalc{margin:6px 0 0;padding:0 2px}
+  nav.indice .navcalc button{width:100%}
+  nav.indice .navnota{font-size:11.5px;color:var(--muted);margin:6px 4px 0;line-height:1.35}
+
+  /* ---- tarjetas y títulos ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 20px;margin-bottom:16px;scroll-margin-top:12px}
+  .card h2{margin:0 0 3px;font-size:16.5px;font-weight:650}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+  h3.sec{font-size:17px;font-weight:650;margin:34px 0 10px;padding:12px 0 0;border-top:2px solid var(--ink);scroll-margin-top:10px}
+  h3.sec:first-of-type{margin-top:22px}
+  h4{font-size:14.5px;font-weight:650;margin:18px 0 6px}
+  .small{font-size:12.5px;color:var(--muted)}
+  .pending{color:var(--muted);font-style:italic}
+  .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--acc-soft);color:var(--acc)}
+  details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
+
+  /* ---- formulario ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px 20px}
+  .vecgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 20px}
   .field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:4px}
   .field .unit{font-weight:400;color:var(--muted)}
   .field input[type=text],.field input[type=number],.field select,.field textarea{
-    width:100%;padding:7px 9px;border:1px solid #b9c1cd;border-radius:5px;
-    font:inherit;background:#fff}
-  .field textarea{min-height:58px;resize:vertical;font-family:Consolas,"Courier New",monospace;font-size:14px}
-  .field .help{font-size:12.5px;color:var(--muted);margin-top:3px}
+    width:100%;padding:6px 9px;border:1px solid #b6bfcc;border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #9dbbe6;outline-offset:0;border-color:var(--acc)}
+  .field textarea{min-height:58px;resize:vertical;font-family:var(--mono);font-size:14px}
+  .field .help{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
   .field .count{font-size:12.5px;margin-top:3px}
   .field.bad input,.field.bad textarea,.field.bad select{border-color:var(--err);background:var(--err-soft)}
   .field.bad label{color:var(--err)}
-  .vecgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px 20px}
   .checks label{display:flex;align-items:center;gap:7px;font-weight:400;margin:3px 0}
-  .fixed{padding:7px 9px;border:1px dashed var(--line);border-radius:5px;background:#fafbfc;font-size:13.5px}
+  .fixed{padding:6px 9px;border:1px dashed var(--line2);border-radius:4px;background:#fafbfc;font-size:13.5px}
+
+  /* ---- botones ---- */
   .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-  button{font:inherit;padding:8px 16px;border-radius:5px;border:1px solid #9aa6b8;
-         background:#fff;cursor:pointer}
-  button:hover{background:#f0f3f7}
+  button{font:inherit;font-size:14px;padding:7px 15px;border-radius:4px;border:1px solid #9aa6b8;background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{background:#eef1f5}
   button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-  button.primary:hover{background:#184d9c}
-  .msgbox{border-radius:6px;padding:12px 16px;margin-bottom:18px;display:none}
-  .msgbox h3{margin:0 0 6px;font-size:15px}
+  button.primary:hover{background:#173f75}
+
+  /* ---- mensajes ---- */
+  .msgbox{border-radius:6px;padding:11px 16px;margin-bottom:16px;display:none}
+  .msgbox h3{margin:0 0 5px;font-size:14.5px}
   .msgbox ul{margin:0;padding-left:20px}
   .msgbox li{margin:2px 0}
-  .msgbox.err{display:block;background:var(--err-soft);border:1px solid #f3b8b2;color:#5c130c}
-  .msgbox.warn{display:block;background:var(--warn-soft);border:1px solid #f0d58c;color:#4d3300}
-  .msgbox.ok{display:block;background:var(--ok-soft);border:1px solid #a9dcb9;color:#0d3d1e}
+  .msgbox.err{display:block;background:var(--err-soft);border:1px solid #f0b4ad;color:#5c130c}
+  .msgbox.warn{display:block;background:var(--warn-soft);border:1px solid #ecd38c;color:#4d3300}
+  .msgbox.ok{display:block;background:var(--ok-soft);border:1px solid #a9d8b8;color:#0d3d1e}
+
+  /* ---- tablas ---- */
   table{border-collapse:collapse;font-size:13.5px}
   th,td{border:1px solid var(--line);padding:4px 9px;text-align:right}
   th{background:#eef1f5;font-weight:600;text-align:center}
   td.l,th.l{text-align:left}
   .tablewrap{overflow-x:auto}
-  .pending{color:var(--muted);font-style:italic}
-  .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--acc-soft);color:var(--acc)}
-  details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
-  .small{font-size:12.5px;color:var(--muted)}
-  h3.sec{font-size:16px;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
-  h4{font-size:14px;margin:14px 0 6px}
+
+  /* ---- estados ---- */
   .okt{color:var(--ok);font-weight:700} .badt{color:var(--err);font-weight:700} .warnt{color:var(--warn);font-weight:700}
+  .veredicto{margin:10px 0 4px;padding:10px 14px;border-radius:6px;font-size:14.5px}
+  .veredicto.ok{background:var(--ok-soft);border:1px solid #a9d8b8}
+  .veredicto.bad{background:var(--err-soft);border:1px solid #f0b4ad}
+
+  /* ---- gráficos ---- */
   .graf{position:relative;margin:6px 0}
-  .graf .tip{position:absolute;display:none;pointer-events:none;background:#1d2330;color:#fff;font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:5}
+  .graf .tip{position:absolute;display:none;pointer-events:none;background:#1b2130;color:#fff;font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:5}
   .leyenda{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--ink);margin:2px 0 0 62px}
   .leyenda span{display:inline-flex;align-items:center;gap:6px}
   .grafgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 18px}
+
+  /* ---- memoria ---- */
   ol.memo{padding-left:22px;line-height:1.7} ol.memo li{margin:6px 0} ol.memo table{margin:6px 0}
-  .veredicto{margin:10px 0 4px;padding:10px 14px;border-radius:6px;font-size:14.5px}
-  .veredicto.ok{background:var(--ok-soft);border:1px solid #a9dcb9}
-  .veredicto.bad{background:var(--err-soft);border:1px solid #f3b8b2}
+
+  /* ---- pantallas angostas: el índice pasa arriba ---- */
+  @media (max-width:980px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    nav.indice{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:2px 4px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px}
+    nav.indice .grupo{width:100%;margin:6px 0 2px 4px}
+    nav.indice .navcalc,nav.indice .navnota{width:100%}
+  }
+
 </style>
 </head>
 <body>
 <header>
+  <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
   <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm</p>
+  </div>
 </header>
+
+<div class="layout">
+<nav class="indice" id="indice" aria-label="Índice">
+  <div class="grupo">Datos</div>
+  <a href="#ayuda"><span class="l">?</span>Cómo usar</a>
+  <a href="#sec-1"><span class="l">1</span>Edificio y material</a>
+  <a href="#sec-2"><span class="l">2</span>Datos por piso</a>
+  <a href="#sec-3"><span class="l">3</span>Acción sísmica y normas</a>
+  <div class="navcalc"><button type="button" class="primary" id="btnCalcNav">Validar y calcular</button></div>
+  <div class="grupo">Resultados</div>
+  <a href="#resultados" class="off" data-res><span class="l">★</span>Resumen</a>
+  <a href="#sec-a" class="off" data-res><span class="l">a)</span>Propiedades</a>
+  <a href="#sec-b" class="off" data-res><span class="l">b)</span>Análisis modal</a>
+  <a href="#sec-c" class="off" data-res><span class="l">c)</span>Espectros</a>
+  <a href="#sec-d" class="off" data-res><span class="l">d)</span>Respuesta SRSS</a>
+  <a href="#sec-e" class="off" data-res><span class="l">e)</span>Verificaciones</a>
+  <a href="#sec-f" class="off" data-res><span class="l">f)</span>Gráficos</a>
+  <a href="#sec-g" class="off" data-res><span class="l">g)</span>Exportar CSV</a>
+  <a href="#sec-h" class="off" data-res><span class="l">h)</span>Trazabilidad</a>
+  <a href="#sec-i" class="off" data-res><span class="l">i)</span>Memoria de cálculo</a>
+  <div class="navnota" id="navNota">Los resultados se habilitan al calcular.</div>
+</nav>
 
 <main>
 
-<div class="card">
+<div class="card" id="ayuda">
   <h2>Cómo usar este programa</h2>
   <p class="sub" style="margin-bottom:0">
     Resultados: a) propiedades · b) análisis modal · c) espectros · d) respuesta SRSS · e) verificaciones · f) gráficos · g) exportar a CSV · h) trazabilidad normativa · i) memoria de cálculo.<br>
@@ -97,7 +171,7 @@
 
 <form id="form" autocomplete="off" onsubmit="return false">
 
-<div class="card">
+<div class="card" id="sec-1">
   <h2>1. Edificio y material</h2>
   <p class="sub">Columnas cuadradas iguales en todo el edificio, empotradas arriba y abajo (rigidez de piso k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³).</p>
   <div class="grid">
@@ -130,7 +204,7 @@
   </div>
 </div>
 
-<div class="card">
+<div class="card" id="sec-2">
   <h2>2. Datos por piso</h2>
   <p class="sub">Escriba N valores en cada casilla, del piso 1 (abajo) al piso N (techo). Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
   <div class="vecgrid">
@@ -157,7 +231,7 @@
   </details>
 </div>
 
-<div class="card">
+<div class="card" id="sec-3">
   <h2>3. Acción sísmica y normas</h2>
   <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la tabla de trazabilidad.</p>
   <div class="grid">
@@ -221,6 +295,7 @@
 </div>
 
 </main>
+</div><!-- .layout -->
 
 <script>
 "use strict";
@@ -1603,6 +1678,62 @@ function resumenDatos(d){
   });
   ["N","G","h","n","m"].forEach(id => $(id).addEventListener("input", actualizarEnVivo));
   cargar(EJEMPLO);
+})();
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   PRESENTACIÓN – solo interfaz (índice, navegación, resumen visual).
+   No calcula nada: solo lee los resultados que ya dejó calcular() en ULTIMO
+   y reorganiza lo que se ve. No modifica ULTIMO ni las tablas del CSV.
+   ===================================================================== */
+const PRES = {};
+
+// Da un id (sec-a … sec-i) a cada título de sección de resultados, para el índice.
+PRES.rotular = function(){
+  document.querySelectorAll("#resBody h3.sec").forEach(h => {
+    const m = h.textContent.trim().match(/^([a-i])\)/);
+    if (m) h.id = "sec-" + m[1];
+  });
+};
+
+// Habilita o deshabilita los enlaces de resultados del índice.
+PRES.indice = function(hayResultados){
+  document.querySelectorAll("nav.indice a[data-res]").forEach(a => {
+    const destino = document.querySelector(a.getAttribute("href"));
+    a.classList.toggle("off", !(hayResultados && destino));
+  });
+  $("navNota").textContent = hayResultados ? "" : "Los resultados se habilitan al calcular.";
+  PRES.observar();
+};
+
+// Marca en el índice la sección que se está viendo (la última cuyo título ya subió a la parte alta).
+PRES.marcar = function(){
+  PRES.pend = false;
+  const enlaces = [...document.querySelectorAll("nav.indice a:not(.off)")];
+  let activo = null;
+  for (const a of enlaces){
+    const t = document.querySelector(a.getAttribute("href"));
+    if (t && t.getBoundingClientRect().top <= window.innerHeight * 0.3) activo = a;
+  }
+  document.querySelectorAll("nav.indice a").forEach(a => a.classList.toggle("activo", a === activo));
+};
+PRES.observar = function(){ PRES.marcar(); };
+
+// Se ejecuta después de calcular() (se registra después, así que corre en segundo lugar).
+PRES.despues = function(){
+  const ok = !$("msgErr").classList.contains("err") && !!document.querySelector("#resBody h3.sec");
+  PRES.rotular();
+  PRES.indice(ok);
+  if (ok) $("resultados").scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+(function iniciarPresentacion(){
+  $("btnCalc").addEventListener("click", PRES.despues);
+  $("btnCalcNav").addEventListener("click", () => $("btnCalc").click());
+  $("btnClear").addEventListener("click", () => PRES.indice(false));
+  window.addEventListener("scroll", () => { if (!PRES.pend){ PRES.pend = true; requestAnimationFrame(PRES.marcar); } }, {passive:true});
+  PRES.indice(false);
 })();
 </script>
 </body>
