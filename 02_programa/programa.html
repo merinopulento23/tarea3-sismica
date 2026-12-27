@@ -127,6 +127,8 @@
   .field.bad .inwrap .suf{background:var(--err-soft)}
   .ubadge{display:inline-block;font-size:11.5px;font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:3px;padding:0 6px;margin-left:4px;vertical-align:1px}
   .field .help code{font-size:12px;padding:0 3px}
+  .selmodos{background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
+  .selmodos label{font-weight:600} .selmodos select{padding:4px 8px;margin:0 8px;font:inherit}
   .gridpisos{width:100%;border-collapse:collapse}
   .gridpisos th{white-space:nowrap}
   .gridpisos td{padding:3px 6px}
@@ -138,6 +140,8 @@
   .gridpisos tr.todos button{padding:3px 9px;font-size:12px;margin-left:6px}
   .pisos2{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:22px;align-items:start}
   figure.esquema{margin:0;border:1px solid var(--line);border-radius:6px;background:#fbfcfd;padding:8px 10px 6px}
+  .esqres{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);padding:4px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .esqres b{color:var(--ink)}
   figure.esquema figcaption{font-size:13px;font-weight:600;margin-bottom:2px}
   ol.pasos{margin:4px 0 10px;padding-left:20px} ol.pasos li{margin:3px 0}
   .formato{display:grid;gap:3px;font-size:13px;color:var(--muted);background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
@@ -289,6 +293,7 @@
 <div id="msgOk" class="msgbox"></div>
 
 <form id="form" autocomplete="off" onsubmit="return false">
+<input type="hidden" id="modos" value=""><!-- vacío = todos; se cambia en la sección b) de los resultados -->
 
 <div class="card" id="sec-1">
   <h2>1. Edificio y material</h2>
@@ -314,11 +319,6 @@
       <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1.0"><span class="suf">–</span></div>
       <div class="help">I = β·a⁴/12. 1.0 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
     </div>
-    <div class="field" id="f_modos">
-      <label for="modos">Modos de vibrar que se suman</label>
-      <select id="modos"></select>
-      <div class="help">Un edificio de N pisos tiene N modos. <b>Deje «Todos»</b> para el resultado completo. Con menos modos, el programa avisa si no llegan al 90 % de la masa.</div>
-    </div>
   </div>
 </div>
 
@@ -341,7 +341,7 @@
       <div class="small">h: altura del entrepiso. n: columnas del marco plano en ese piso (entero). m: masa con todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
     </div>
     <figure class="esquema" aria-label="Esquema del edificio según los datos ingresados">
-      <figcaption>Esquema del edificio <span class="small">· se actualiza al escribir · alturas a escala, ancho no</span></figcaption>
+      <figcaption>Esquema del edificio <span class="small">(alturas a escala)</span></figcaption>
       <div id="esquema"></div>
     </figure>
   </div>
@@ -817,6 +817,9 @@ function htmlModal(p, r){
   <p><b>T* = ${fmt(r.Tstar,4)} s</b> (modo ${r.iStar+1}, el de mayor masa traslacional equivalente M*<sub>n</sub>).
    Masa de los modos considerados: <b>${fmt(r.pctConsiderado,2)} %</b> ${r.pctConsiderado >= 90 - 1e-9 ? okBadge(true) + " (≥ 90 %)" : '<span style="color:var(--err);font-weight:600">✗ menor que 90 %</span>'}
    · Número mínimo de modos para llegar al 90 %: <b>${r.n90}</b>.</p>
+  <p class="no-imp selmodos"><label for="modosSel">Modos que se combinan en los resultados:</label>
+   <select id="modosSel"><option value="">Todos (${N})</option>${Array.from({length:N - 1}, (_, i) => `<option value="${i+1}"${r.nc === i+1 ? " selected" : ""}>${i === 0 ? "Solo el modo 1" : "Modos 1 a " + (i+1)} (${fmt(r.pctAc[i],2)} %)</option>`).join("")}</select>
+   <span class="small">Al cambiarlo se recalcula todo. «Validar y calcular» siempre usa todos los modos.</span></p>
   <h4>Matriz modal Φ normalizada (columna n = modo n; fila i = piso i) [1/√t]</h4>
   <div class="tablewrap"><table><tr><th>Piso</th>${r.w.map((_, j) => `<th>φ<sub>${j+1}</sub></th>`).join("")}</tr>`;
   for (let i = N - 1; i >= 0; i--) h += `<tr><td>${i+1}</td>${r.Phi[i].map(x => `<td>${fmt(x,5)}</td>`).join("")}</tr>`;
@@ -1698,7 +1701,7 @@ const vectorPisos = c => Array.from({length:nPisos()}, (_, i) => PISOS[c][i] ?? 
 function cargar(d){
   $("N").value = d.N; $("G").value = d.G; $("a").value = d.a; $("beta").value = d.beta;
   ["h","n","m"].forEach(c => PISOS[c] = d[c].slice());
-  armarModos(); $("modos").value = d.modos || "";
+  $("modos").value = d.modos || "";
   document.querySelectorAll("input[name=norma]").forEach(c => c.checked = d.normas.includes(c.value));
   $("zona").value = d.zona; $("suelo").value = d.suelo; $("cat").value = d.cat;
   limpiarMensajes(); armarPisos();
@@ -1709,14 +1712,6 @@ const EJEMPLO = {N:"5", G:"G25", a:"50", beta:"1.0",
 const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1.0",
   h:["3.0","3.0"], n:["3","3"], m:["30","30"],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
-
-// Lista de modos: «Todos» o de 1 a N.
-function armarModos(){
-  const N = nPisos(), antes = $("modos").value;
-  $("modos").innerHTML = `<option value="">Todos${N ? " (" + N + ")" : ""}</option>` +
-    Array.from({length:N}, (_, i) => `<option value="${i+1}">${i === 0 ? "Solo el modo 1" : "Los primeros " + (i+1)}</option>`).join("");
-  $("modos").value = antes !== "" && Number(antes) <= N ? antes : "";
-}
 
 // Una fila por piso, con una casilla para h, n y m.
 function armarPisos(){
@@ -1828,7 +1823,7 @@ function calcular(){
     return null;
   }
   if (modal.pctConsiderado < 90 - 1e-9){
-    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: elija más modos (o «Todos») en la sección 1.`;
+    const extra = `${modal.nc===1 ? "El único modo considerado suma" : "Los " + modal.nc + " modos considerados suman"} ${fmt(modal.pctConsiderado,2)} % de la masa total, menos del 90 % que exigen las tres normas (Of.96 mod.2009 6.3.3; NCh433:2026 6.3.2). Se necesitan al menos ${modal.n90} modos: elija más modos (o «Todos») en la sección b).`;
     $("msgWarn").className = "msgbox warn";
     $("msgWarn").innerHTML = ($("msgWarn").innerHTML ? $("msgWarn").innerHTML.replace("</ul>", "<li><b>" + esc(extra) + "</b></li></ul>")
                                                     : "<h3>Avisos:</h3><ul><li><b>" + esc(extra) + "</b></li></ul>");
@@ -1867,14 +1862,14 @@ function resumenDatos(d){
   $("G").innerHTML = '<option value="">– elija –</option>' + Object.keys(NORMA.grados)
     .filter(g => NORMA.grados[g] >= NORMA.gradoMinHA)
     .map(g => `<option value="${g}">${g} – f'c = ${NORMA.grados[g]} MPa</option>`).join("");
-  $("btnCalc").addEventListener("click", calcular);
+  $("btnCalc").addEventListener("click", () => { $("modos").value = ""; calcular(); });   // siempre con todos los modos
   $("btnEj").addEventListener("click", () => cargar(EJEMPLO));
   $("btnEj2").addEventListener("click", () => cargar(EJEMPLO2));
   $("btnClear").addEventListener("click", () => {
     cargar({N:"",G:"",a:"",beta:"1.0",modos:"",h:[],n:[],m:[],normas:[],zona:"2",suelo:"b",cat:"II"});
     $("resBody").innerHTML = '<p class="pending">Presione «Validar y calcular» para ver los resultados.</p>';
   });
-  $("N").addEventListener("change", () => { armarModos(); armarPisos(); });
+  $("N").addEventListener("change", () => { $("modos").value = ""; armarPisos(); });
   $("G").addEventListener("change", () => actualizarEnVivo());
   ["a","beta","todos_h","todos_n","todos_m"].forEach(id => $(id).addEventListener("input", () => comaAPunto($(id))));
   const cuerpo = $("gridCuerpo");
@@ -1933,16 +1928,22 @@ PRES.marcar = function(){
 PRES.observar = function(){ PRES.marcar(); };
 
 // Se ejecuta después de calcular() (se registra después, así que corre en segundo lugar).
-PRES.despues = function(){
+PRES.despues = function(ev, destino){
   const ok = !$("msgErr").classList.contains("err") && !!document.querySelector("#resBody h3.sec");
   if (ok){ PRES.resumen(); PRES.prepararResultados(); }
   PRES.rotular();
   PRES.indice(ok);
-  if (ok) $("resultados").scrollIntoView({behavior:"smooth", block:"start"});
+  if (ok && destino) $(destino).scrollIntoView({block:"start"});
+  else if (ok) $("resultados").scrollIntoView({behavior:"smooth", block:"start"});
 };
 
 (function iniciarPresentacion(){
   $("btnCalc").addEventListener("click", PRES.despues);
+  // Selector de modos de la sección b): recalcula y vuelve a esa sección.
+  $("resBody").addEventListener("change", ev => {
+    if (ev.target.id !== "modosSel") return;
+    $("modos").value = ev.target.value; calcular(); PRES.despues(null, "sec-b");
+  });
   $("btnCalcNav").addEventListener("click", () => $("btnCalc").click());
   $("btnClear").addEventListener("click", () => PRES.indice(false));
   window.addEventListener("scroll", () => { if (!PRES.pend){ PRES.pend = true; requestAnimationFrame(PRES.marcar); } }, {passive:true});
@@ -1975,56 +1976,50 @@ PRES.esquema = function(){
   const Htot = pisos.reduce((s, p) => s + p.hDib, 0);
   const mMax = Math.max(1e-9, ...pisos.map(p => p.m > 0 ? p.m : 0));
 
-  // geometría del dibujo
-  const W = 440, H = 440, top = 46, bot = 30, x0 = 58, ancho = 150;
+  // geometría del dibujo: cota de cada piso a la izquierda, masa sobre la losa, nombre y columnas a la derecha
+  const W = 440, top = 30, bot = 24, x0 = 112, ancho = 190, xd = x0 + ancho + 24, xc0 = x0 - 26;
+  const H = Math.max(360, Math.min(560, F * 34 + top + bot));
   const kz = (H - top - bot) / Htot;   // px por metro
   const Y = z => H - bot - z * kz;
-  const colW = aCm ? Math.max(3, Math.min(10, aCm / 8)) : 4;
-  const rojo = "#b42318", tinta = "#1b2130", gris = "#5a6374";
-  const paso = Math.max(1, Math.ceil(15 / Math.min(...pisos.map(p => p.hDib * kz))));   // cada cuántos pisos se rotula
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="11.5">`;
-  const faltaH = pisos.some(p => !p.sobra && !(p.h > 0));
-  const Htxt = (faltaH ? "≥ " : "") + fmt(pisos.filter(p => !p.sobra).reduce((s, p) => s + (p.h > 0 ? p.h : 0), 0), 2);
-  const mTot = pisos.filter(p => !p.sobra).reduce((s, p) => s + (p.m > 0 ? p.m : 0), 0);
-  s += `<text x="4" y="14" font-size="12.5" font-weight="600" fill="${tinta}">N = ${N ?? "?"} · altura total = ${Htxt} m${faltaH ? " (faltan alturas)" : ""} · Σm = ${fmt(mTot, 1)} t${aCm ? ` · a = ${fmtAuto(aCm)} cm` : ""}</text>`;
-  // cota total
-  const zTop = pisos.filter(p => !p.sobra).reduce((s, p) => s + p.hDib, 0);
-  s += `<line x1="22" x2="22" y1="${Y(0)}" y2="${Y(zTop)}" stroke="${gris}"/><line x1="17" x2="27" y1="${Y(0)}" y2="${Y(0)}" stroke="${gris}"/><line x1="17" x2="27" y1="${Y(zTop)}" y2="${Y(zTop)}" stroke="${gris}"/>`;
-  s += `<text transform="translate(16 ${(Y(0) + Y(zTop)) / 2}) rotate(-90)" text-anchor="middle" fill="${gris}">${Htxt} m</text>`;
+  const colW = aCm ? Math.max(4, Math.min(11, aCm / 7)) : 5;
+  const rojo = "#b42318", tinta = "#1b2130", gris = "#5a6374", azul = "#1d4f91";
+  const faltaH = pisos.some(p => !(p.h > 0));
+  const Htxt = (faltaH ? "≥ " : "") + fmt(pisos.reduce((s, p) => s + (p.h > 0 ? p.h : 0), 0), 2);
+  const mTot = pisos.reduce((s, p) => s + (p.m > 0 ? p.m : 0), 0);
+  let s = `<div class="esqres"><span><b>${N}</b> piso${N === 1 ? "" : "s"}</span><span>Altura <b>${Htxt} m</b></span><span>Masa <b>${fmt(mTot, 1)} t</b></span>${aCm ? `<span>Columnas <b>${fmtAuto(aCm)} × ${fmtAuto(aCm)} cm</b></span>` : ""}</div>`;
+  s += `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:0 auto" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12">`;
   // suelo empotrado
   s += `<line x1="${x0 - 14}" x2="${x0 + ancho + 14}" y1="${Y(0)}" y2="${Y(0)}" stroke="${tinta}" stroke-width="2"/>`;
   for (let x = x0 - 12; x < x0 + ancho + 14; x += 9) s += `<line x1="${x}" y1="${Y(0) + 1}" x2="${x - 7}" y2="${Y(0) + 8}" stroke="${gris}"/>`;
-  let z = 0;
+  // columnas, losas y cotas
+  let z = 0, masas = "";
   pisos.forEach(p => {
-    const z1 = z + p.hDib, yb = Y(z), yt = Y(z1), mal = p.sobra || p.falta || p.h === null;
-    const color = mal ? rojo : tinta, dash = mal ? ' stroke-dasharray="4 3"' : "";
-    if (p.sobra) s += `<rect x="${x0 - 6}" y="${yt}" width="${ancho + 12}" height="${yb - yt}" fill="#fdecea"/>`;
-    // columnas
-    const nc = p.n > 0 ? Math.round(p.n) : 0, nd = Math.min(nc, 12);
+    const z1 = z + p.hDib, yb = Y(z), yt = Y(z1), ym = (yt + yb) / 2, alto = yb - yt;
+    const nOk = p.n > 0 && Number.isInteger(p.n), nc = nOk ? p.n : 0, nd = Math.min(nc, 12);
     for (let k = 0; k < nd; k++){
       const xc = nd === 1 ? x0 + ancho / 2 : x0 + k * ancho / (nd - 1);
-      s += `<rect x="${xc - colW / 2}" y="${yt}" width="${colW}" height="${yb - yt}" fill="${mal ? "#f3b8b2" : "#c9d3e1"}" stroke="${color}" stroke-width="0.8"${dash}/>`;
+      s += `<rect x="${xc - colW / 2}" y="${yt}" width="${colW}" height="${alto}" fill="#d5dde8" stroke="#8793a5" stroke-width="0.8"/>`;
     }
-    if (nc === 0) s += `<line x1="${x0 + ancho / 2}" x2="${x0 + ancho / 2}" y1="${yt}" y2="${yb}" stroke="${rojo}" stroke-dasharray="3 3"/>`;
-    if (nc > 12) s += `<text x="${x0 + ancho / 2}" y="${(yt + yb) / 2 + 4}" text-anchor="middle" fill="${gris}" font-size="10.5">${nc} col.</text>`;
-    // losa y masa
-    s += `<line x1="${x0 - 8}" x2="${x0 + ancho + 8}" y1="${yt}" y2="${yt}" stroke="${color}" stroke-width="3"${dash}/>`;
-    if (p.m > 0){
-      const wm = 14 + 56 * p.m / mMax, hm = Math.min(9, Math.max(4, (yb - yt) * 0.35));
-      s += `<rect x="${x0 + ancho / 2 - wm / 2}" y="${yt - hm - 1.5}" width="${wm}" height="${hm}" rx="1.5" fill="${mal ? "#e8a09a" : "#1d4f91"}" opacity="0.85"/>`;
-    }
-    // rótulo
-    const ultimo = p.i === F - 1, rotular = p.i === 0 || ultimo || p.i % paso === paso - 1 || mal;
-    if (rotular){
-      const v = x => x === null ? "falta" : fmtAuto(x);
-      const txt = `P${p.i + 1}${p.i === (N ?? F) - 1 && !p.sobra ? " (techo)" : ""} · h ${v(p.h)} · n ${v(p.n)} · m ${v(p.m)}${p.sobra ? " · SOBRA" : ""}`;
-      s += `<text x="${x0 + ancho + 16}" y="${(yt + yb) / 2 + 4}" fill="${mal ? rojo : tinta}">${esc(txt)}</text>`;
-    }
+    if (!nOk) s += `<line x1="${x0 + ancho / 2}" x2="${x0 + ancho / 2}" y1="${yt}" y2="${yb}" stroke="${rojo}" stroke-dasharray="3 3"/>`;
+    const hOk = p.h > 0;
+    s += `<line x1="${x0 - 9}" x2="${x0 + ancho + 9}" y1="${yt}" y2="${yt}" stroke="${hOk ? tinta : rojo}" stroke-width="3.5"${hOk ? "" : ' stroke-dasharray="4 3"'}/>`;
+    // cota de la altura del piso
+    const cg = hOk ? "#a4adba" : rojo;
+    s += `<path d="M${xc0} ${yb}V${yt}M${xc0 - 4} ${yb}h8M${xc0 - 4} ${yt}h8" stroke="${cg}" fill="none"/>`;
+    s += `<text x="${xc0 - 9}" y="${ym + 4}" text-anchor="end" fill="${hOk ? gris : rojo}">${hOk ? fmtAuto(p.h) + " m" : "altura ?"}</text>`;
+    // nombre del piso y número de columnas: en dos líneas si hay espacio
+    const nom = p.i === N - 1 && N > 1 ? `Piso ${p.i + 1} (techo)` : `Piso ${p.i + 1}`;
+    const cols = nOk ? `${nc} columna${nc === 1 ? "" : "s"}` : "columnas ?", ccol = nOk ? gris : rojo;
+    if (alto >= 32) s += `<text x="${xd}" y="${ym - 2}" font-weight="600" fill="${tinta}">${nom}</text><text x="${xd}" y="${ym + 13}" fill="${ccol}">${cols}</text>`;
+    else s += `<text x="${xd}" y="${ym + 4}" fill="${tinta}"><tspan font-weight="600">P${p.i + 1}</tspan><tspan dx="8" fill="${ccol}">${cols}</tspan></text>`;
+    // masa: bloque sobre la losa, con ancho según su valor
+    const mOk = p.m > 0, tm = mOk ? fmtAuto(p.m) + " t" : "masa ?", minimo = tm.length * 7 + 12;
+    const wm = Math.min(ancho, Math.max(minimo, mOk ? 40 + 70 * p.m / mMax : 0)), hm = Math.min(17, Math.max(13, alto * 0.62)), cx = x0 + ancho / 2;
+    masas += `<rect x="${cx - wm / 2}" y="${yt - hm / 2}" width="${wm}" height="${hm}" rx="3" fill="${mOk ? azul : "#fff"}" stroke="${mOk ? "#fff" : rojo}"${mOk ? "" : ' stroke-dasharray="3 2"'}/>
+      <text x="${cx}" y="${yt + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${mOk ? "#fff" : rojo}">${tm}</text>`;
     z = z1;
   });
-  s += `<text x="${x0 + ancho + 16}" y="${H - 10}" fill="${gris}" font-size="10.5">h [m] · n [columnas] · m [t] · ▬ = masa</text>`;
-  s += "</svg>";
-  if (paso > 1) s += `<div class="small">Se rotula un piso de cada ${paso}, además del primero, el techo y los que tienen problemas.</div>`;
+  s += masas + "</svg>";
   cont.innerHTML = s;
 };
 
