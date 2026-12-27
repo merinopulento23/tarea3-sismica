@@ -826,7 +826,9 @@ let ULTIMO_DATOS = null;
    ETAPA 4 – RESPUESTA MODAL ESPECTRAL (SRSS y, como referencia, ABSSUM)
    Por modo n:  z_n = Γn·Sd,n [cm]   u_in = φin·z_n [cm]
                 F_in = m_i·φin·Γn·Sa,n·g [kN]   V_in = Σ_{j≥i} F_jn   M0_n = Σ F_in·cota_i
-   Cada magnitud se combina por separado (SRSS) usando solo los modos considerados.
+   u, F, V, Q0 y M0 se combinan por separado (SRSS) usando solo los modos considerados.
+   La deriva es la diferencia de los u ya combinados, en valor absoluto: Δi = |ui − ui−1| (método del
+   programa de la calculadora del grupo, decidido el 27-12-2026). Si ui < ui−1 se avisa al usuario.
    ===================================================================== */
 function respuesta(props, modal, e){
   const N = props.N, nc = modal.nc;
@@ -844,7 +846,11 @@ function respuesta(props, modal, e){
     porModo.push({n:j + 1, Gam:G, Sd:md.Sd, Sa:md.Sa, z, u, d, F, V, Q0:V[0], M0, Q0chk});
   }
   const srss = sel => Array.from({length:N}, (_, i) => Math.sqrt(porModo.reduce((s, r) => s + sel(r)[i] ** 2, 0)));
-  const u = srss(r => r.u), d = srss(r => r.d), F = srss(r => r.F), V = srss(r => r.V);
+  const u = srss(r => r.u), F = srss(r => r.F), V = srss(r => r.V);
+  const dDif = u.map((x, i) => x - (i ? u[i - 1] : 0));              // ui − ui−1 con u ya combinados [cm]
+  const d = dDif.map(Math.abs);                                       // Δi = |ui − ui−1|
+  const umax = Math.max(...u);
+  const pisosNeg = dDif.map((x, i) => x < -1e-9 * umax ? i + 1 : 0).filter(Boolean);  // pisos con ui < ui−1
   const ratio = d.map((x, i) => x / 100 / props.h[i]);               // Δ/h [–]
   const Q0 = Math.sqrt(porModo.reduce((s, r) => s + r.Q0 ** 2, 0));
   const M0 = Math.sqrt(porModo.reduce((s, r) => s + r.M0 ** 2, 0));
@@ -854,7 +860,7 @@ function respuesta(props, modal, e){
   // Medirlo contra Q0n mismo daba falsos «no cumple» en modos altos con M*n ≈ 0 (ruido de redondeo).
   const errQ0 = Math.max(...porModo.map(r => Math.abs(r.Q0 - r.Q0chk) /
     Math.max(r.F.reduce((s, f) => s + Math.abs(f), 0), 1e-300)));
-  return {porModo, u, d, ratio, F, V, Q0, M0, Q0P:Q0 / props.P, Q0abs, uTechoAbs, errQ0};
+  return {porModo, u, d, pisosNeg, ratio, F, V, Q0, M0, Q0P:Q0 / props.P, Q0abs, uTechoAbs, errQ0};
 }
 
 function htmlRespuesta(props, modal, esp){
@@ -862,7 +868,7 @@ function htmlRespuesta(props, modal, esp){
   let h = `<h3 class="sec">d) Respuesta combinada (SRSS)</h3>
   <p class="small">Se usan los ${modal.nc} modo${modal.nc===1?"":"s"} considerado${modal.nc===1?"":"s"}. z<sub>n</sub> = Γ<sub>n</sub>·Sd<sub>n</sub>; u<sub>in</sub> = φ<sub>in</sub>·z<sub>n</sub>;
   F<sub>in</sub> = m<sub>i</sub>·φ<sub>in</sub>·Γ<sub>n</sub>·Sa<sub>n</sub>·g; V<sub>in</sub> = suma de F desde el techo hasta el piso i; M0<sub>n</sub> = Σ F<sub>in</sub>·cota<sub>i</sub>.
-  Cada magnitud (u, Δ, F, V, Q0, M0) se combina por separado: X = √(Σ X<sub>n</sub>²). La norma exige CQC; el programa usa SRSS como pide el enunciado (decisión A1).
+  u, F, V, Q0 y M0 se combinan por separado: X = √(Σ X<sub>n</sub>²). La deriva es la diferencia de los desplazamientos ya combinados, en valor absoluto: Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|. La norma exige CQC; el programa usa SRSS como pide el enunciado (decisión A1).
   Valores <b>sin escalar</b> (el escalamiento por corte mínimo está en las verificaciones).</p>`;
   for (const e of esp){
     const r = e.resp;
@@ -1429,14 +1435,14 @@ function memoriaPiso(R, e, i){
   let h = `<h4>Piso ${i+1} – ${e.nombre}</h4><ol class="memo">`;
   h += `<li><b>Rigidez</b>: kᵢ = nᵢ·12·Ec·I/hᵢ³ = ${p.n[i]}·12·${nf(p.Ec)}·${nf(p.I)}/${nf(p.h[i])}³ = <b>${nf(p.k[i])} kN/m</b>
     <span class="small">(Ec = 4700·√${nf(p.fc)} = ${nf(p.Ec_MPa)} MPa = ${nf(p.Ec)} kN/m²; I = β·a⁴/12 = ${nf(p.beta)}·${nf(p.a)}⁴/12 = ${nf(p.I)} m⁴)</span></li>`;
-  h += `<li><b>Contribución de cada modo</b> (uᵢₙ = φᵢₙ·zₙ; Δᵢₙ = uᵢₙ − uᵢ₋₁,ₙ; Fᵢₙ = mᵢ·φᵢₙ·Γₙ·Saₙ·g; Vᵢₙ = Σ<sub>k≥i</sub> Fₖₙ):
+  h += `<li><b>Contribución de cada modo</b> (uᵢₙ = φᵢₙ·zₙ; Δᵢₙ = uᵢₙ − uᵢ₋₁,ₙ, solo informativo; Fᵢₙ = mᵢ·φᵢₙ·Γₙ·Saₙ·g; Vᵢₙ = Σ<sub>k≥i</sub> Fₖₙ):
    <div class="tablewrap"><table><tr><th>Modo</th><th>φᵢₙ</th><th>zₙ [cm]</th><th>uᵢₙ [cm]</th><th>Δᵢₙ [cm]</th><th>Fᵢₙ [kN]</th><th>Vᵢₙ [kN]</th></tr>
    ${r.porModo.map(q => `<tr><td>${q.n}</td><td>${nf(md.Phi[i][q.n-1],5)}</td><td>${nf(q.z)}</td><td>${nf(q.u[i])}</td><td>${nf(q.d[i])}</td><td>${nf(q.F[i])}</td><td>${nf(q.V[i])}</td></tr>`).join("")}
    </table></div>
    Ejemplo modo 1: u = ${par(md.Phi[i][0])}·${par(r.porModo[0].z)} = ${nf(r.porModo[0].u[i])} cm;
    F = ${nf(p.m[i])}·${par(md.Phi[i][0])}·${par(md.Gam[0])}·${nf(e.modos[0].Sa)}·9,81 = ${nf(r.porModo[0].F[i])} kN</li>`;
   const srss = (nom, sel, val, u) => `${nom} = √(${r.porModo.map(q => par(sel(q)) + "²").join(" + ")}) = <b>${nf(val)} ${u}</b>`;
-  h += `<li><b>Combinación SRSS</b>:<br>${srss("u", q => q.u[i], r.u[i], "cm")}<br>${srss("Δ", q => q.d[i], r.d[i], "cm")}<br>
+  h += `<li><b>Combinación SRSS</b>:<br>${srss("u", q => q.u[i], r.u[i], "cm")}<br>${i ? `Δ = |u<sub>${i+1}</sub> − u<sub>${i}</sub>| = |${nf(r.u[i])} − ${nf(r.u[i-1])}| = <b>${nf(r.d[i])} cm</b>` : `Δ = |u<sub>1</sub> − 0| = <b>${nf(r.d[i])} cm</b>`} <span class="small">(diferencia de los u ya combinados)</span><br>
     ${srss("F", q => q.F[i], r.F[i], "kN")}<br>${srss("V", q => q.V[i], r.V[i], "kN")}</li>`;
   h += `<li><b>Deriva sin escalar</b>: Δ/h = ${nf(r.d[i])} cm / (${nf(p.h[i])}·100 cm) = ${nf(r.ratio[i])}</li>`;
   h += `<li><b>Corte basal</b> (${V.citaQ}): Q0 = ${nf(r.Q0)} kN; Qmín = ${nf(v.Qmin)} kN; Qmáx = ${nf(v.Qmax)} kN → ${
@@ -1572,6 +1578,13 @@ function calcular(){
     $("msgWarn").className = "msgbox warn";
     $("msgWarn").innerHTML = ($("msgWarn").innerHTML ? $("msgWarn").innerHTML.replace("</ul>", "<li><b>" + esc(extra) + "</b></li></ul>")
                                                     : "<h3>Avisos:</h3><ul><li><b>" + esc(extra) + "</b></li></ul>");
+  }
+  const avisosDeriva = esp.filter(e => e.resp.pisosNeg.length).map(e =>
+    `${e.nombre}: en ${e.resp.pisosNeg.length === 1 ? "el piso " + e.resp.pisosNeg[0] : "los pisos " + e.resp.pisosNeg.join(", ")} el desplazamiento combinado (SRSS) es menor que el del piso de abajo (u${e.resp.pisosNeg.length === 1 ? "ᵢ" : ""} < u del piso inferior). La deriva se tomó como |uᵢ − uᵢ₋₁|, pero con este método puede quedar subestimada: revise ese piso.`);
+  if (avisosDeriva.length){
+    const lis = avisosDeriva.map(t => "<li><b>" + esc(t) + "</b></li>").join("");
+    $("msgWarn").className = "msgbox warn";
+    $("msgWarn").innerHTML = $("msgWarn").innerHTML ? $("msgWarn").innerHTML.replace("</ul>", lis + "</ul>") : "<h3>Avisos:</h3><ul>" + lis + "</ul>";
   }
   ULTIMO = {datos, props, modal, esp};
   $("resBody").innerHTML = resumenDatos(datos) + htmlPropiedades(props) + htmlModal(props, modal) + htmlEspectros(esp, modal) + htmlRespuesta(props, modal, esp) + htmlVerificaciones(props, esp) + htmlGraficos(props, modal, esp) + htmlExportar(ULTIMO) + htmlTrazabilidad(ULTIMO) + htmlMemoria(ULTIMO);

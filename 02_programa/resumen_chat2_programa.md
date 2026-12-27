@@ -86,7 +86,7 @@ Al final se repitieron todas las pruebas de las etapas 2 a 7 con el programa com
 4. Modos normalizados con el techo positivo; Γ puede salir negativo.
 5. T* = modo de mayor M* entre todos los modos.
 6. Tolerancia de las comprobaciones internas: 10⁻⁸.
-7. Cada magnitud se combina por separado: Δ se calcula por modo y después se combina por SRSS (no se restan los u combinados). Lo mismo para V, Q0 y M0.
+7. u, F, V, Q0 y M0 se combinan por separado, cada uno por SRSS modo a modo. **La deriva es la diferencia de los u ya combinados, en valor absoluto: Δᵢ = |uᵢ − uᵢ₋₁|**, como en el programa de la calculadora del grupo (decisión del 27-12-2026; hasta esa fecha se combinaban por SRSS las derivas de cada modo). Si un piso queda con uᵢ < uᵢ₋₁, el programa muestra un aviso, porque con este método la deriva de ese piso puede quedar subestimada.
 8. Si Q0 < Qmín se escala todo (desplazamientos incluidos), con factor obligatorio. Si Q0 > Qmáx solo se muestra el factor opcional para las fuerzas, y las tablas quedan sin reducir; los desplazamientos nunca se reducen (filas 8.1–8.3).
 9. La deriva se verifica con el desplazamiento de diseño: espectro reducido, centro de masas, sin amplificar, escalado por Qmín si corresponde (filas 9.1–9.3).
 10. Los gráficos de perfiles muestran valores de diseño (escalados).

@@ -38,7 +38,7 @@ Comparar cada número del código con el documento y, si se quiere, con el PDF.
   - Si Q0 > Qmáx, solo se muestra el factor Qmáx/Q0 para las fuerzas, como opción, y las tablas quedan sin reducir.
   - Los desplazamientos nunca se reducen.
 - [ ] **Deriva:** se verifica con el desplazamiento del espectro reducido, en el centro de masas, sin amplificar y escalado por Qmín si corresponde.
-- [ ] **Combinación de la deriva:** se calcula Δ en cada modo y luego se combina por SRSS. No se restan los u ya combinados. Lo mismo vale para V, Q0 y M0.
+- [ ] **Combinación de la deriva (cambiada el 27-12-2026):** Δᵢ = |uᵢ − uᵢ₋₁| con los u ya combinados por SRSS, como en el programa de la calculadora del grupo. Antes se calculaba Δ en cada modo y se combinaba por SRSS. Con el método nuevo, la deriva de los pisos superiores sale igual o menor (en un edificio de 3 pisos de la calculadora, hasta 27 % menor en el piso 3). Si uᵢ < uᵢ₋₁ aparece un aviso. **Las tablas de deriva de los pisos 2 en adelante de `verificacion.md` (Chat 3) se calcularon con el método anterior y hay que actualizarlas.** V, Q0 y M0 siguen combinándose por SRSS modo a modo.
 
 ## C. Comprobaciones numéricas sugeridas (para el Chat 3 / informe)
 
