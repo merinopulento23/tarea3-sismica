@@ -27,7 +27,7 @@ Nota: el nombre del archivo es `programa.html`, tal como se pidió en el chat; e
 
 1. Abrir `programa.html` con doble clic (Chrome, Edge o Firefox). No necesita internet.
 2. Completar el formulario (viene un ejemplo cargado):
-   - **N** (1 a 30), **grado G** (G17 a G60), **a** [cm], **β** (por defecto 1,0), **modos a considerar** (vacío = todos).
+   - **N** (1 a 15), **grado G** (G17 a G60), **a** [cm], **β** (por defecto 1,0), **modos a considerar** (vacío = todos).
    - **h** [m], **n** y **m** [t] por piso, **del piso 1 (abajo) al piso N (techo)**, separados por espacio, «;» o salto de línea. Se acepta coma o punto decimal y la notación `5*3,0` (cinco veces 3,0).
    - **Normas** (una, varias o todas), **zona** 1–3, **caso de suelo** a–d, **categoría** I–IV.
 3. Presionar **Validar y calcular**. Si hay errores, aparecen en rojo arriba y el campo queda marcado.
@@ -80,13 +80,13 @@ Al final se repitieron todas las pruebas de las etapas 2 a 7 con el programa com
 - D.S. 117 con I, R, R0, R*, Qmín/Qmáx y deriva de la mod.2009 (supletoria).
 
 ### Supuestos propios del Chat 2 (para revisar)
-1. N entre 1 y 30 (el enunciado pide al menos 10).
+1. N entre 1 y 15 (el enunciado pide al menos 10). Hasta el 27-12-2026 el máximo era 30; el grupo lo bajó a 15.
 2. Grados aceptados G17 a G60; G05–G15 se rechazan por NCh170 3.18 (mínimo para H.A.).
 3. Avisos que no bloquean el cálculo: a fuera de 20–150 cm, h fuera de 2–8 m, β > 1. **Estos rangos no son normativos.**
 4. Modos normalizados con el techo positivo; Γ puede salir negativo.
 5. T* = modo de mayor M* entre todos los modos.
 6. Tolerancia de las comprobaciones internas: 10⁻⁸.
-7. Cada magnitud se combina por separado: Δ se calcula por modo y después se combina por SRSS (no se restan los u combinados). Lo mismo para V, Q0 y M0.
+7. u, F, V, Q0 y M0 se combinan por separado, cada uno por SRSS modo a modo. **La deriva es la diferencia de los u ya combinados, en valor absoluto: Δᵢ = |uᵢ − uᵢ₋₁|**, como en el programa de la calculadora del grupo (decisión del 27-12-2026; hasta esa fecha se combinaban por SRSS las derivas de cada modo). Si un piso queda con uᵢ < uᵢ₋₁, el programa muestra un aviso, porque con este método la deriva de ese piso puede quedar subestimada.
 8. Si Q0 < Qmín se escala todo (desplazamientos incluidos), con factor obligatorio. Si Q0 > Qmáx solo se muestra el factor opcional para las fuerzas, y las tablas quedan sin reducir; los desplazamientos nunca se reducen (filas 8.1–8.3).
 9. La deriva se verifica con el desplazamiento de diseño: espectro reducido, centro de masas, sin amplificar, escalado por Qmín si corresponde (filas 9.1–9.3).
 10. Los gráficos de perfiles muestran valores de diseño (escalados).

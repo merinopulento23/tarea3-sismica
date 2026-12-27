@@ -8,6 +8,7 @@
 | Claude (chat con acceso a la carpeta del grupo y a un entorno para ejecutar código) | Claude Opus 5.5 | Chat 2: construcción y pruebas automatizadas de `programa.html` |
 | Claude (chat con acceso a la carpeta del grupo, entorno Python/numpy y navegador automático) | Claude Opus 5.5 | Chat 3: verificación independiente (`verificacion.md`); el programa se ejecutó como caja negra, sin leer su código |
 | Claude (chat con acceso al repositorio GitHub y a la carpeta `01_normas`) | Claude Opus 5.5 | Revisión normativa: PDF → `parametros_normativos.md` → `programa.html` (rama `normas`) |
+| Claude (chat con acceso al repositorio de GitHub `tarea3-sismica` y a un navegador automático) | Claude Opus 5.5 | Revisión del programa contra el enunciado (27-12-2026), con cambios en la rama `programa` |
 
 ## 2. Instrucciones principales (prompts)
 
@@ -18,6 +19,7 @@
 | 3 | Verificación | Ver 00_guia/prompts_chats.md. Pide: deducción del caso de 2 pisos, caso numérico resuelto a mano por norma, casos límite con código independiente y tablas Independiente / Programa / Error %, **sin leer el código de `programa.html`**. Indicación agregada: que la IA ejecutara ella misma el programa. | 13-12-2026 |
 | Rev. | Revisión normativa | Revisar en dos pasos (PDF contra `parametros_normativos.md`; documento contra los bloques `NORMA`, `DATOS_NORMA` y `VERIF_NORMA` de `programa.html`), mirando la imagen de cada página, sin usar memoria y sin corregir nada sin aprobación. | 27-12-2026 |
 | 4 | Informe | Ver 00_guia/prompts_chats.md | |
+| Revisión | Programa contra el enunciado | Comparar `programa.html` con los puntos 1.1 a 1.4 y 2 del enunciado, probándolo en un navegador; proponer correcciones y aplicar solo las aprobadas, una por commit, en la rama `programa`, comprobando los casos de referencia. Indicación agregada: limitar N a 15 pisos. | 27-12-2026 |
 
 ## 3. Errores o invenciones de la IA detectados (mínimo 3)
 
@@ -84,6 +86,15 @@
 - **Cómo se corrigió:** se reescribieron las citas de esas filas con las páginas, cláusulas y ecuaciones de la mod.2009, en el documento y en los textos de cita del programa (`DATOS_NORMA.of96`, `VERIF_NORMA.of96`, `CITA_EXTRA.of96` y dos comentarios). Ningún número del programa cambió.
 - **Evidencia:** commit en la rama `normas`; `parametros_normativos.md`, sección 5.
 
+### Error N°6
+- **Fecha / chat:** 27-12-2026 / revisión del programa (el error venía del Chat 2, etapa 4).
+- **Qué dijo la IA:** la comprobación interna «Q0n = M*n·San·g» de la sección d) mostraba **«✗ no cumple»** en edificios irregulares de 10 o más pisos. Ocurrió en 70 de 150 edificios generados al azar, aunque el cálculo estaba bien.
+- **Valor o fórmula correcta:** la relación Q0n = Σᵢ Fᵢₙ = Γn²·San·g = M*n·San·g es exacta. El problema estaba en cómo se medía el error: se dividía la diferencia por el propio Q0n. En los modos altos, M*n ≈ 10⁻³⁰ t (masa efectiva prácticamente nula), así que el redondeo numérico daba un «error relativo» mayor que 100 %. ΦᵀMΦ = I y ΦᵀKΦ = Ω daban errores de 10⁻¹⁵, y las frecuencias coincidían con numpy hasta 10⁻¹².
+- **Cómo se detectó:** al ejecutar el programa en un navegador automático con 150 edificios al azar (N de 1 a 30, irregulares) y revisar que todas las comprobaciones internas dieran ✓. Ninguno de los casos de referencia ni de los del Chat 3 lo activaba, porque son regulares o tienen pocos pisos.
+- **Cómo se corrigió:** el error se mide ahora contra el tamaño de las fuerzas del modo, Σᵢ|Fᵢₙ|. Ningún resultado numérico cambió: los casos de referencia dan 0 diferencias. Se comprobó que la comprobación sigue detectando un error real, metiendo a propósito un error de 1 % en una copia del programa, que marcó «✗ no cumple».
+- **Evidencia:** commit «Corrige falso "no cumple" en la comprobación Q0n = M*n·Sa·g» en la rama `programa`.
+- **Lección:** un caso de prueba regular no ejercita los modos de masa casi nula. Conviene probar con edificios irregulares al azar, como el que se usará el día de la entrega.
+
 ## 4. Registro continuo
 
 | Fecha | Chat | Descripción breve | ¿Error de IA? | Acción |
@@ -110,3 +121,10 @@
 | 27-12-2026 | Rev. | El programa citaba el D.S. 117, Art. 13 como fuente de g (9,81 m/s² y 981 cm/s²) para las tres normas, aunque Of.96 y 2026 no dan ese valor y g es solo una constante de unidades. Esto corrige la anotación del 13-12 que daba la cita por buena. | Sí (cita) | Se quitó la cita (O2). |
 | 27-12-2026 | Rev. | La IA no pudo dejar `01_normas` en solo lectura, porque la carpeta del grupo ya estaba conectada con escritura. Solo leyó y no escribió en ella. | Limitación | – |
 | 27-12-2026 | Rev. | Decisión del grupo: solo se usa la denominación G de NCh170:2016. Se quitó del documento la fila 11.2 (grados H del D.S. 60), que el programa no usaba. | No (decisión) | Fila eliminada. |
+| 27-12-2026 | Revisión | La IA comparó el programa con los puntos 1.1 a 1.4 y 2 del enunciado y lo probó en Chromium con los casos de referencia, 150 edificios al azar y casos extremos. Firefox no se pudo probar (descarga bloqueada en el entorno). | No | Tabla de cumplimiento entregada en el chat. |
+| 27-12-2026 | Revisión | Falso «✗ no cumple» en la comprobación Q0n = M*n·San·g (modos con M* ≈ 0). | Sí | Ver Error N°6. |
+| 27-12-2026 | Revisión | El campo N (hecho en el Chat 2 como campo numérico del navegador) leía «2,5» como 25 pisos, porque Chromium borra la coma sin avisar, y con «abc» decía «está vacío». | Sí | N pasa a campo de texto, como los demás, y se valida con los mensajes existentes («debe ser un número entero», «no es un número»). Casos de referencia: 0 diferencias. |
+| 27-12-2026 | Revisión | El grupo decidió limitar N a 15 pisos (antes 30). Se cambió el límite, el texto de ayuda y los documentos. | No (decisión del grupo) | N = 16 o más muestra «debe estar entre 1 y 15». Casos de referencia: 0 diferencias. |
+| 27-12-2026 | Revisión | La curva del espectro del CSV se exportaba cada 0,01 s hasta 1,25·T1; con un edificio muy flexible (T1 de cientos de segundos) el CSV llegaba a 2,9 MB. | Sí (menor) | El paso se agranda en múltiplos de 0,01 s para no pasar de 1000 filas. En los casos de referencia el CSV queda igual (paso 0,01 s). |
+| 27-12-2026 | Revisión | Se comparó `programa.html` con el programa de la calculadora TI-Nspire del grupo (`Pruebap9modal.tns`, p5sismo y p6comb), con el edificio m = 200/100/100 t, k = 150 000/100 000/100 000 kN/m. Desplazamientos modales, fuerzas, cortes, Q0 y M0 coinciden en todas las cifras. La única diferencia de método era la deriva: la calculadora usa Δᵢ = yᵢ − yᵢ₋₁ con los y combinados por SRSS; el programa combinaba por SRSS las derivas de cada modo. | No (diferencia de método) | El grupo decidió usar el método de la calculadora. |
+| 27-12-2026 | Revisión | Al probar el método de la calculadora con 150 edificios al azar, en 4 de ellos (irregulares) la diferencia uᵢ − uᵢ₋₁ salió **negativa** y el piso quedaba marcado «CUMPLE» automáticamente. La calculadora tiene el mismo problema. | Sí (lo detectó la IA antes de subir el cambio) | Por decisión del grupo se usa |uᵢ − uᵢ₋₁| y el programa avisa cuando ocurre. Las diferencias por norma (S en Of.96, escalamiento de desplazamientos por Qmín) quedan para la revisión normativa del grupo. |
