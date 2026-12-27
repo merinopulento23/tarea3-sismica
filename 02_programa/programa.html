@@ -5,90 +5,184 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análisis modal espectral – Marcos de H.A. (Tarea 3)</title>
 <style>
+  /* ============ PRESENTACIÓN (solo aspecto; no interviene en ningún cálculo) ============ */
   :root{
-    --bg:#f6f7f9; --card:#ffffff; --ink:#1d2330; --muted:#5d6676; --line:#d9dee6;
-    --acc:#1f5fbf; --acc-soft:#e8f0fc; --err:#b42318; --err-soft:#fdecea;
-    --warn:#8a5a00; --warn-soft:#fff6e0; --ok:#1b7a3d; --ok-soft:#e7f6ec;
+    --bg:#f3f4f6; --card:#ffffff; --ink:#1b2130; --muted:#5a6374; --line:#dde1e7; --line2:#c3cad5;
+    --head:#14243c; --acc:#1d4f91; --acc-soft:#e8eff9;
+    --err:#b42318; --err-soft:#fdecea; --warn:#8a5a00; --warn-soft:#fff6e0; --ok:#17703a; --ok-soft:#e6f4eb;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    --mono:Consolas,"Cascadia Mono","Courier New",monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-  header{background:#17325c;color:#fff;padding:18px 24px}
-  header h1{margin:0;font-size:21px;font-weight:600}
-  header p{margin:4px 0 0;color:#c9d6ea;font-size:13.5px}
-  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;
-        padding:18px 20px;margin-bottom:18px}
-  .card h2{margin:0 0 4px;font-size:17px}
-  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 20px}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--sans)}
+  code{font-family:var(--mono);font-size:13px;background:#eef1f5;border:1px solid var(--line);border-radius:3px;padding:0 4px}
+
+  /* ---- cabecera ---- */
+  header{background:var(--head);color:#fff;padding:12px 24px}
+  header .hwrap{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+  header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.1px}
+  header p{margin:0;color:#b9c7dc;font-size:12.5px}
+
+  /* ---- disposición: índice lateral + contenido ---- */
+  .layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;max-width:1360px;margin:0 auto;padding:18px 18px 70px}
+  main{min-width:0}
+  nav.indice{position:sticky;top:14px;align-self:start;max-height:calc(100vh - 28px);overflow-y:auto;
+             font-size:13.5px;padding:4px 0 12px}
+  nav.indice .grupo{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+             font-weight:700;margin:16px 0 4px 12px}
+  nav.indice .grupo:first-child{margin-top:4px}
+  nav.indice a{display:flex;gap:7px;padding:4px 10px 4px 9px;border-left:3px solid transparent;color:var(--ink);
+             text-decoration:none;border-radius:0 4px 4px 0;line-height:1.35}
+  nav.indice a .l{width:16px;flex:none;color:var(--muted);font-weight:600}
+  nav.indice a:hover{background:#e7ebf0}
+  nav.indice a.activo{border-left-color:var(--acc);background:var(--acc-soft);color:var(--acc);font-weight:600}
+  nav.indice a.activo .l{color:var(--acc)}
+  nav.indice a.off{color:#a2aab6;pointer-events:none}
+  nav.indice a.off .l{color:#b7bec8}
+  nav.indice .navcalc{margin:6px 0 0;padding:0 2px}
+  nav.indice .navcalc button{width:100%}
+  nav.indice .navnota{font-size:11.5px;color:var(--muted);margin:6px 4px 0;line-height:1.35}
+
+  /* ---- tarjetas y títulos ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 20px;margin-bottom:16px;scroll-margin-top:12px}
+  .card h2{margin:0 0 3px;font-size:16.5px;font-weight:650}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+  h3.sec{font-size:17px;font-weight:650;margin:34px 0 10px;padding:12px 0 0;border-top:2px solid var(--ink);scroll-margin-top:10px}
+  h3.sec:first-of-type{margin-top:22px}
+  h4{font-size:14.5px;font-weight:650;margin:18px 0 6px}
+  .small{font-size:12.5px;color:var(--muted)}
+  .pending{color:var(--muted);font-style:italic}
+  .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--acc-soft);color:var(--acc)}
+  details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
+
+  /* ---- formulario ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px 20px}
+  .vecgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 20px}
   .field label{display:block;font-weight:600;font-size:13.5px;margin-bottom:4px}
   .field .unit{font-weight:400;color:var(--muted)}
   .field input[type=text],.field input[type=number],.field select,.field textarea{
-    width:100%;padding:7px 9px;border:1px solid #b9c1cd;border-radius:5px;
-    font:inherit;background:#fff}
-  .field textarea{min-height:58px;resize:vertical;font-family:Consolas,"Courier New",monospace;font-size:14px}
-  .field .help{font-size:12.5px;color:var(--muted);margin-top:3px}
+    width:100%;padding:6px 9px;border:1px solid #b6bfcc;border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #9dbbe6;outline-offset:0;border-color:var(--acc)}
+  .field textarea{min-height:58px;resize:vertical;font-family:var(--mono);font-size:14px}
+  .field .help{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
   .field .count{font-size:12.5px;margin-top:3px}
   .field.bad input,.field.bad textarea,.field.bad select{border-color:var(--err);background:var(--err-soft)}
   .field.bad label{color:var(--err)}
-  .vecgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px 20px}
   .checks label{display:flex;align-items:center;gap:7px;font-weight:400;margin:3px 0}
-  .fixed{padding:7px 9px;border:1px dashed var(--line);border-radius:5px;background:#fafbfc;font-size:13.5px}
+  .fixed{padding:6px 9px;border:1px dashed var(--line2);border-radius:4px;background:#fafbfc;font-size:13.5px}
+
+  /* ---- botones ---- */
   .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-  button{font:inherit;padding:8px 16px;border-radius:5px;border:1px solid #9aa6b8;
-         background:#fff;cursor:pointer}
-  button:hover{background:#f0f3f7}
+  button{font:inherit;font-size:14px;padding:7px 15px;border-radius:4px;border:1px solid #9aa6b8;background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{background:#eef1f5}
   button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-  button.primary:hover{background:#184d9c}
-  .msgbox{border-radius:6px;padding:12px 16px;margin-bottom:18px;display:none}
-  .msgbox h3{margin:0 0 6px;font-size:15px}
+  button.primary:hover{background:#173f75}
+
+  /* ---- mensajes ---- */
+  .msgbox{border-radius:6px;padding:11px 16px;margin-bottom:16px;display:none}
+  .msgbox h3{margin:0 0 5px;font-size:14.5px}
   .msgbox ul{margin:0;padding-left:20px}
   .msgbox li{margin:2px 0}
-  .msgbox.err{display:block;background:var(--err-soft);border:1px solid #f3b8b2;color:#5c130c}
-  .msgbox.warn{display:block;background:var(--warn-soft);border:1px solid #f0d58c;color:#4d3300}
-  .msgbox.ok{display:block;background:var(--ok-soft);border:1px solid #a9dcb9;color:#0d3d1e}
+  .msgbox.err{display:block;background:var(--err-soft);border:1px solid #f0b4ad;color:#5c130c}
+  .msgbox.warn{display:block;background:var(--warn-soft);border:1px solid #ecd38c;color:#4d3300}
+  .msgbox.ok{display:block;background:var(--ok-soft);border:1px solid #a9d8b8;color:#0d3d1e}
+
+  /* ---- tablas ---- */
   table{border-collapse:collapse;font-size:13.5px}
   th,td{border:1px solid var(--line);padding:4px 9px;text-align:right}
   th{background:#eef1f5;font-weight:600;text-align:center}
   td.l,th.l{text-align:left}
   .tablewrap{overflow-x:auto}
-  .pending{color:var(--muted);font-style:italic}
-  .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:var(--acc-soft);color:var(--acc)}
-  details summary{cursor:pointer;color:var(--acc);font-size:13.5px}
-  .small{font-size:12.5px;color:var(--muted)}
-  h3.sec{font-size:16px;margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
-  h4{font-size:14px;margin:14px 0 6px}
+
+  /* ---- estados ---- */
   .okt{color:var(--ok);font-weight:700} .badt{color:var(--err);font-weight:700} .warnt{color:var(--warn);font-weight:700}
+  .veredicto{margin:10px 0 4px;padding:10px 14px;border-radius:6px;font-size:14.5px}
+  .veredicto.ok{background:var(--ok-soft);border:1px solid #a9d8b8}
+  .veredicto.bad{background:var(--err-soft);border:1px solid #f0b4ad}
+
+  /* ---- gráficos ---- */
   .graf{position:relative;margin:6px 0}
-  .graf .tip{position:absolute;display:none;pointer-events:none;background:#1d2330;color:#fff;font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:5}
+  .graf .tip{position:absolute;display:none;pointer-events:none;background:#1b2130;color:#fff;font-size:12px;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:5}
   .leyenda{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--ink);margin:2px 0 0 62px}
   .leyenda span{display:inline-flex;align-items:center;gap:6px}
   .grafgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 18px}
+
+  /* ---- memoria ---- */
   ol.memo{padding-left:22px;line-height:1.7} ol.memo li{margin:6px 0} ol.memo table{margin:6px 0}
-  .veredicto{margin:10px 0 4px;padding:10px 14px;border-radius:6px;font-size:14.5px}
-  .veredicto.ok{background:var(--ok-soft);border:1px solid #a9dcb9}
-  .veredicto.bad{background:var(--err-soft);border:1px solid #f3b8b2}
+
+  /* ---- pantallas angostas: el índice pasa arriba ---- */
+  @media (max-width:980px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    nav.indice{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:2px 4px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px}
+    nav.indice .grupo{width:100%;margin:6px 0 2px 4px}
+    nav.indice .navcalc,nav.indice .navnota{width:100%}
+  }
+
+  /* ---- parte 2: formulario ---- */
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 22px}
+  .inwrap{position:relative}
+  .inwrap input{padding-right:52px !important}
+  .inwrap .suf{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--muted);pointer-events:none;background:#fff;padding-left:4px}
+  .field.bad .inwrap .suf{background:var(--err-soft)}
+  .ubadge{display:inline-block;font-size:11.5px;font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:3px;padding:0 6px;margin-left:4px;vertical-align:1px}
+  .field .help code{font-size:12px;padding:0 3px}
+  .pisos2{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:22px;align-items:start}
+  .vecs{display:grid;gap:14px}
+  .vecs textarea{min-height:46px}
+  figure.esquema{margin:0;border:1px solid var(--line);border-radius:6px;background:#fbfcfd;padding:8px 10px 6px}
+  figure.esquema figcaption{font-size:13px;font-weight:600;margin-bottom:2px}
+  ol.pasos{margin:4px 0 10px;padding-left:20px} ol.pasos li{margin:3px 0}
+  .formato{display:grid;gap:3px;font-size:13px;color:var(--muted);background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
+  .formato b{color:var(--ink)}
+  @media (max-width:1180px){ .pisos2{grid-template-columns:minmax(0,1fr) 380px} }
+  @media (max-width:860px){ .grid3{grid-template-columns:minmax(0,1fr)} .pisos2{grid-template-columns:minmax(0,1fr)} }
 </style>
 </head>
 <body>
 <header>
+  <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
   <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm</p>
+  </div>
 </header>
+
+<div class="layout">
+<nav class="indice" id="indice" aria-label="Índice">
+  <div class="grupo">Datos</div>
+  <a href="#ayuda"><span class="l">?</span>Cómo usar</a>
+  <a href="#sec-1"><span class="l">1</span>Edificio y material</a>
+  <a href="#sec-2"><span class="l">2</span>Datos por piso</a>
+  <a href="#sec-3"><span class="l">3</span>Acción sísmica y normas</a>
+  <div class="navcalc"><button type="button" class="primary" id="btnCalcNav">Validar y calcular</button></div>
+  <div class="grupo">Resultados</div>
+  <a href="#resultados" class="off" data-res><span class="l">★</span>Resumen</a>
+  <a href="#sec-a" class="off" data-res><span class="l">a)</span>Propiedades</a>
+  <a href="#sec-b" class="off" data-res><span class="l">b)</span>Análisis modal</a>
+  <a href="#sec-c" class="off" data-res><span class="l">c)</span>Espectros</a>
+  <a href="#sec-d" class="off" data-res><span class="l">d)</span>Respuesta SRSS</a>
+  <a href="#sec-e" class="off" data-res><span class="l">e)</span>Verificaciones</a>
+  <a href="#sec-f" class="off" data-res><span class="l">f)</span>Gráficos</a>
+  <a href="#sec-g" class="off" data-res><span class="l">g)</span>Exportar CSV</a>
+  <a href="#sec-h" class="off" data-res><span class="l">h)</span>Trazabilidad</a>
+  <a href="#sec-i" class="off" data-res><span class="l">i)</span>Memoria de cálculo</a>
+  <div class="navnota" id="navNota">Los resultados se habilitan al calcular.</div>
+</nav>
 
 <main>
 
-<div class="card">
+<div class="card" id="ayuda">
   <h2>Cómo usar este programa</h2>
-  <p class="sub" style="margin-bottom:0">
-    Resultados: a) propiedades · b) análisis modal · c) espectros · d) respuesta SRSS · e) verificaciones · f) gráficos · g) exportar a CSV · h) trazabilidad normativa · i) memoria de cálculo.<br>
-    1) Complete los datos (ya vienen valores de ejemplo). 2) Presione <b>Validar y calcular</b>.
-    3) Si hay errores aparecen en un recuadro rojo y el campo con problemas queda marcado; corríjalos y vuelva a presionar.
-    Los valores por piso se escriben <b>desde el piso 1 (el de abajo) hasta el piso N (el techo)</b>, separados por espacios,
-    punto y coma o saltos de línea. La coma decimal y el punto decimal sirven igual (3,5 o 3.5).
-    Para repetir un valor escriba <b>cantidad*valor</b>: por ejemplo <code>5*3,0</code> equivale a <code>3,0 3,0 3,0 3,0 3,0</code>.
-  </p>
+  <ol class="pasos">
+    <li><b>Complete los datos</b> de las secciones 1, 2 y 3 (vienen cargados los datos de un ejemplo). El dibujo del edificio se actualiza mientras escribe.</li>
+    <li><b>Presione «Validar y calcular»</b> (abajo o en el índice de la izquierda).</li>
+    <li><b>Lea los resultados.</b> Arriba aparece un resumen; el detalle va de a) a i). Si hay errores, aparecen en un recuadro rojo y el campo queda marcado: corríjalo y vuelva a calcular.</li>
+  </ol>
+  <div class="formato">
+    <div><b>Valores por piso</b>: del piso 1 (abajo) al piso N (techo), separados por espacio, «;» o salto de línea.</div>
+    <div><b>Decimales</b>: coma o punto, da lo mismo: <code>3,5</code> = <code>3.5</code></div>
+    <div><b>Repetir un valor</b>: cantidad*valor: <code>4*3,0</code> = <code>3,0 3,0 3,0 3,0</code></div>
+  </div>
 </div>
 
 <div id="msgErr" class="msgbox"></div>
@@ -97,70 +191,78 @@
 
 <form id="form" autocomplete="off" onsubmit="return false">
 
-<div class="card">
+<div class="card" id="sec-1">
   <h2>1. Edificio y material</h2>
-  <p class="sub">Columnas cuadradas iguales en todo el edificio, empotradas arriba y abajo (rigidez de piso k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³).</p>
-  <div class="grid">
+  <p class="sub">Columnas cuadradas iguales en todo el edificio, empotradas arriba y abajo: k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³, con I = β·a⁴/12.</p>
+  <div class="grid3">
     <div class="field" id="f_N">
-      <label for="N">Número de pisos N <span class="unit">(–)</span></label>
-      <input type="number" id="N" min="1" max="30" step="1">
-      <div class="help">Entero de 1 a 30. Cada piso es un grado de libertad.</div>
+      <label for="N">Número de pisos N</label>
+      <div class="inwrap"><input type="number" id="N" min="1" max="30" step="1"><span class="suf">pisos</span></div>
+      <div class="help">Entero de 1 a 30. Debe coincidir con la cantidad de valores de la sección 2.</div>
     </div>
     <div class="field" id="f_G">
       <label for="G">Grado del hormigón G <span class="unit">(NCh170:2016)</span></label>
-      <input type="text" id="G" list="listaG" placeholder="ej. G25">
+      <div class="inwrap"><input type="text" id="G" list="listaG" placeholder="ej. G25"><span class="suf">grado</span></div>
       <datalist id="listaG"></datalist>
       <div class="help" id="G_help">Escriba G17, G20, G25, G30… El programa obtiene f'c.</div>
     </div>
     <div class="field" id="f_a">
-      <label for="a">Lado de la columna a <span class="unit">[cm]</span></label>
-      <input type="text" id="a" inputmode="decimal">
-      <div class="help">Sección cuadrada a × a, igual en todas las columnas.</div>
+      <label for="a">Lado de la columna a</label>
+      <div class="inwrap"><input type="text" id="a" inputmode="decimal" placeholder="ej. 50"><span class="suf">cm</span></div>
+      <div class="help">Sección cuadrada a × a, igual en todas las columnas. En <b>centímetros</b>.</div>
     </div>
     <div class="field" id="f_beta">
-      <label for="beta">Factor de inercia efectiva β <span class="unit">(–, opcional)</span></label>
-      <input type="text" id="beta" inputmode="decimal">
-      <div class="help">I = β·a⁴/12. Use 1,0 para sección bruta (valor por defecto).</div>
+      <label for="beta">Factor de inercia efectiva β <span class="unit">(opcional)</span></label>
+      <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1,0"><span class="suf">–</span></div>
+      <div class="help">I = β·a⁴/12. 1,0 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
     </div>
     <div class="field" id="f_modos">
-      <label for="modos">Modos a considerar <span class="unit">(–, opcional)</span></label>
-      <input type="text" id="modos" inputmode="numeric" placeholder="vacío = todos (N)">
-      <div class="help">Entero entre 1 y N. Si se deja vacío se usan los N modos. El programa avisa si no se alcanza el 90 % de la masa.</div>
+      <label for="modos">Modos a considerar <span class="unit">(opcional)</span></label>
+      <div class="inwrap"><input type="text" id="modos" inputmode="numeric" placeholder="vacío = todos (N)"><span class="suf">modos</span></div>
+      <div class="help">Entero de 1 a N. Vacío = todos. Se avisa si no suman el 90 % de la masa.</div>
     </div>
   </div>
 </div>
 
-<div class="card">
+<div class="card" id="sec-2">
   <h2>2. Datos por piso</h2>
-  <p class="sub">Escriba N valores en cada casilla, del piso 1 (abajo) al piso N (techo). Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
-  <div class="vecgrid">
-    <div class="field" id="f_h">
-      <label for="h">Altura de cada entrepiso h<sub>i</sub> <span class="unit">[m]</span></label>
-      <textarea id="h"></textarea>
-      <div class="count" id="h_count"></div>
+  <p class="sub">Escriba N valores en cada casilla, <b>del piso 1 (abajo) al piso N (techo)</b>. Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
+  <div class="pisos2">
+    <div class="vecs">
+      <div class="field" id="f_h">
+        <label for="h">Altura de cada entrepiso h<sub>i</sub> <span class="ubadge">m</span></label>
+        <textarea id="h" placeholder="ej. 3,5 3 3 3 3   o   3,5 4*3"></textarea>
+        <div class="count" id="h_count"></div>
+        <div class="help">Formato: <code>3,5 3 3 3 3</code> o <code>3,5 4*3</code> (primer piso más alto).</div>
+      </div>
+      <div class="field" id="f_n">
+        <label for="n">Número de columnas por piso n<sub>i</sub> <span class="ubadge">enteros ≥ 1</span></label>
+        <textarea id="n" placeholder="ej. 4 4 4 4 4   o   5*4"></textarea>
+        <div class="count" id="n_count"></div>
+        <div class="help">Formato: <code>4 4 4 4 4</code> o <code>5*4</code>. Columnas del marco plano en ese piso.</div>
+      </div>
+      <div class="field" id="f_m">
+        <label for="m">Masa de cada piso m<sub>i</sub> <span class="ubadge">t</span></label>
+        <textarea id="m" placeholder="ej. 60 60 60 60 45   o   4*60 45"></textarea>
+        <div class="count" id="m_count"></div>
+        <div class="help">Formato: <code>4*60 45</code>. Incluye todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
+      </div>
     </div>
-    <div class="field" id="f_n">
-      <label for="n">Número de columnas por piso n<sub>i</sub> <span class="unit">(–, enteros ≥ 1)</span></label>
-      <textarea id="n"></textarea>
-      <div class="count" id="n_count"></div>
-    </div>
-    <div class="field" id="f_m">
-      <label for="m">Masa de cada piso m<sub>i</sub> <span class="unit">[t]</span></label>
-      <textarea id="m"></textarea>
-      <div class="count" id="m_count"></div>
-      <div class="help">Incluye todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
-    </div>
+    <figure class="esquema" aria-label="Esquema del edificio según los datos ingresados">
+      <figcaption>Esquema del edificio <span class="small">· se actualiza al escribir · alturas a escala, ancho no</span></figcaption>
+      <div id="esquema"></div>
+    </figure>
   </div>
-  <details style="margin-top:12px" open>
-    <summary>Ver los datos leídos, piso por piso</summary>
+  <details style="margin-top:12px">
+    <summary>Ver los datos leídos, piso por piso (tabla)</summary>
     <div class="tablewrap" id="preview" style="margin-top:8px"></div>
   </details>
 </div>
 
-<div class="card">
+<div class="card" id="sec-3">
   <h2>3. Acción sísmica y normas</h2>
-  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la tabla de trazabilidad.</p>
-  <div class="grid">
+  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la sección h) Trazabilidad.</p>
+  <div class="grid3">
     <div class="field checks" id="f_normas">
       <label style="font-weight:600">Normas a analizar <span class="unit">(una, varias o todas)</span></label>
       <label><input type="checkbox" name="norma" value="of96"> NCh433 Of.96</label>
@@ -177,14 +279,14 @@
       <div class="help">Of.96 Tabla 6.2 · D.S. 117 Art. 14 · NCh433:2026 Tabla 7.</div>
     </div>
     <div class="field" id="f_suelo">
-      <label for="suelo">Tipo de suelo (caso)</label>
+      <label for="suelo">Tipo de suelo (caso del enunciado)</label>
       <select id="suelo">
         <option value="a">Caso a – Of.96: I · D.S.117: I · 2026: A</option>
         <option value="b">Caso b – Of.96: II · D.S.117: II · 2026: B</option>
         <option value="c">Caso c – Of.96: III · D.S.117: III · 2026: C</option>
         <option value="d">Caso d – Of.96: III · D.S.117: III · 2026: D</option>
       </select>
-      <div class="help">Equivalencia según la tabla del enunciado (1.2).</div>
+      <div class="help">Equivalencia de la tabla del enunciado (1.2).</div>
     </div>
     <div class="field" id="f_cat">
       <label for="cat">Categoría de ocupación</label>
@@ -194,11 +296,11 @@
         <option value="III">III – aglomeración de personas / importantes</option>
         <option value="IV">IV – esenciales / estratégicas</option>
       </select>
-      <div class="help">Determina el coeficiente de importancia I de cada norma.</div>
+      <div class="help">Define el coeficiente de importancia I de cada norma.</div>
     </div>
-    <div class="field">
+    <div class="field" style="grid-column:span 2">
       <label>Sistema estructural</label>
-      <div class="fixed">Marcos de hormigón armado<br>
+      <div class="fixed">Marcos de hormigón armado (fijo)<br>
         <span class="small">Of.96 y mod.2009: «Pórticos – Hormigón armado» · NCh433:2026: «Marcos especiales de hormigón vaciado en sitio» (Tabla 5, fila a)</span></div>
     </div>
   </div>
@@ -221,6 +323,7 @@
 </div>
 
 </main>
+</div><!-- .layout -->
 
 <script>
 "use strict";
@@ -1603,6 +1706,147 @@ function resumenDatos(d){
   });
   ["N","G","h","n","m"].forEach(id => $(id).addEventListener("input", actualizarEnVivo));
   cargar(EJEMPLO);
+})();
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   PRESENTACIÓN – solo interfaz (índice, navegación, resumen visual).
+   No calcula nada: solo lee los resultados que ya dejó calcular() en ULTIMO
+   y reorganiza lo que se ve. No modifica ULTIMO ni las tablas del CSV.
+   ===================================================================== */
+const PRES = {};
+
+// Da un id (sec-a … sec-i) a cada título de sección de resultados, para el índice.
+PRES.rotular = function(){
+  document.querySelectorAll("#resBody h3.sec").forEach(h => {
+    const m = h.textContent.trim().match(/^([a-i])\)/);
+    if (m) h.id = "sec-" + m[1];
+  });
+};
+
+// Habilita o deshabilita los enlaces de resultados del índice.
+PRES.indice = function(hayResultados){
+  document.querySelectorAll("nav.indice a[data-res]").forEach(a => {
+    const destino = document.querySelector(a.getAttribute("href"));
+    a.classList.toggle("off", !(hayResultados && destino));
+  });
+  $("navNota").textContent = hayResultados ? "" : "Los resultados se habilitan al calcular.";
+  PRES.observar();
+};
+
+// Marca en el índice la sección que se está viendo (la última cuyo título ya subió a la parte alta).
+PRES.marcar = function(){
+  PRES.pend = false;
+  const enlaces = [...document.querySelectorAll("nav.indice a:not(.off)")];
+  let activo = null;
+  for (const a of enlaces){
+    const t = document.querySelector(a.getAttribute("href"));
+    if (t && t.getBoundingClientRect().top <= window.innerHeight * 0.3) activo = a;
+  }
+  document.querySelectorAll("nav.indice a").forEach(a => a.classList.toggle("activo", a === activo));
+};
+PRES.observar = function(){ PRES.marcar(); };
+
+// Se ejecuta después de calcular() (se registra después, así que corre en segundo lugar).
+PRES.despues = function(){
+  const ok = !$("msgErr").classList.contains("err") && !!document.querySelector("#resBody h3.sec");
+  PRES.rotular();
+  PRES.indice(ok);
+  if (ok) $("resultados").scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+(function iniciarPresentacion(){
+  $("btnCalc").addEventListener("click", PRES.despues);
+  $("btnCalcNav").addEventListener("click", () => $("btnCalc").click());
+  $("btnClear").addEventListener("click", () => PRES.indice(false));
+  window.addEventListener("scroll", () => { if (!PRES.pend){ PRES.pend = true; requestAnimationFrame(PRES.marcar); } }, {passive:true});
+  PRES.indice(false);
+})();
+
+/* ---------- Esquema del edificio (formulario): dibujo en vivo de los datos ingresados ----------
+   Solo lee el texto del formulario con las mismas funciones de lectura del programa
+   (leerNumero, leerVector) y dibuja. No valida, no calcula y no cambia nada. */
+PRES.esquema = function(){
+  const cont = $("esquema"); if (!cont) return;
+  const rN = leerNumero($("N").value);
+  const N = (rN.ok && Number.isInteger(rN.v) && rN.v >= 1 && rN.v <= N_MAX) ? rN.v : null;
+  const vec = {};
+  ["h", "n", "m"].forEach(c => { const r = leerVector($(c).value); vec[c] = r.errores.length ? null : r.valores; });
+  const ra = leerNumero($("a").value), aCm = ra.ok && ra.v > 0 ? ra.v : null;
+  const largos = ["h", "n", "m"].map(c => vec[c] ? vec[c].length : 0);
+  const F = Math.max(N || 0, ...largos);
+  if (F === 0){ cont.innerHTML = '<p class="small" style="margin:40px 8px">Escriba N y los valores por piso para ver el esquema.</p>'; return; }
+
+  // alturas: las que falten se dibujan con el promedio de las conocidas (o 3 m), en rojo
+  const hConoc = (vec.h || []).filter(x => x > 0);
+  const hProm = hConoc.length ? hConoc.reduce((s, x) => s + x, 0) / hConoc.length : 3;
+  const pisos = Array.from({length:F}, (_, i) => {
+    const val = c => (vec[c] && i < vec[c].length) ? vec[c][i] : null;
+    const h = val("h"), n = val("n"), m = val("m");
+    return {i, h, n, m, hDib: (h > 0 ? h : hProm), sobra: N !== null && i >= N,
+            falta: N !== null && i < N && (h === null || n === null || m === null)};
+  });
+  const Htot = pisos.reduce((s, p) => s + p.hDib, 0);
+  const mMax = Math.max(1e-9, ...pisos.map(p => p.m > 0 ? p.m : 0));
+
+  // geometría del dibujo
+  const W = 440, H = 440, top = 46, bot = 30, x0 = 58, ancho = 150;
+  const kz = (H - top - bot) / Htot;   // px por metro
+  const Y = z => H - bot - z * kz;
+  const colW = aCm ? Math.max(3, Math.min(10, aCm / 8)) : 4;
+  const rojo = "#b42318", tinta = "#1b2130", gris = "#5a6374";
+  const paso = Math.max(1, Math.ceil(15 / Math.min(...pisos.map(p => p.hDib * kz))));   // cada cuántos pisos se rotula
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="11.5">`;
+  const faltaH = pisos.some(p => !p.sobra && !(p.h > 0));
+  const Htxt = (faltaH ? "≥ " : "") + fmt(pisos.filter(p => !p.sobra).reduce((s, p) => s + (p.h > 0 ? p.h : 0), 0), 2);
+  const mTot = pisos.filter(p => !p.sobra).reduce((s, p) => s + (p.m > 0 ? p.m : 0), 0);
+  s += `<text x="4" y="14" font-size="12.5" font-weight="600" fill="${tinta}">N = ${N ?? "?"} · altura total = ${Htxt} m${faltaH ? " (faltan alturas)" : ""} · Σm = ${fmt(mTot, 1)} t${aCm ? ` · a = ${fmtAuto(aCm)} cm` : ""}</text>`;
+  // cota total
+  const zTop = pisos.filter(p => !p.sobra).reduce((s, p) => s + p.hDib, 0);
+  s += `<line x1="22" x2="22" y1="${Y(0)}" y2="${Y(zTop)}" stroke="${gris}"/><line x1="17" x2="27" y1="${Y(0)}" y2="${Y(0)}" stroke="${gris}"/><line x1="17" x2="27" y1="${Y(zTop)}" y2="${Y(zTop)}" stroke="${gris}"/>`;
+  s += `<text transform="translate(16 ${(Y(0) + Y(zTop)) / 2}) rotate(-90)" text-anchor="middle" fill="${gris}">${Htxt} m</text>`;
+  // suelo empotrado
+  s += `<line x1="${x0 - 14}" x2="${x0 + ancho + 14}" y1="${Y(0)}" y2="${Y(0)}" stroke="${tinta}" stroke-width="2"/>`;
+  for (let x = x0 - 12; x < x0 + ancho + 14; x += 9) s += `<line x1="${x}" y1="${Y(0) + 1}" x2="${x - 7}" y2="${Y(0) + 8}" stroke="${gris}"/>`;
+  let z = 0;
+  pisos.forEach(p => {
+    const z1 = z + p.hDib, yb = Y(z), yt = Y(z1), mal = p.sobra || p.falta || p.h === null;
+    const color = mal ? rojo : tinta, dash = mal ? ' stroke-dasharray="4 3"' : "";
+    if (p.sobra) s += `<rect x="${x0 - 6}" y="${yt}" width="${ancho + 12}" height="${yb - yt}" fill="#fdecea"/>`;
+    // columnas
+    const nc = p.n > 0 ? Math.round(p.n) : 0, nd = Math.min(nc, 12);
+    for (let k = 0; k < nd; k++){
+      const xc = nd === 1 ? x0 + ancho / 2 : x0 + k * ancho / (nd - 1);
+      s += `<rect x="${xc - colW / 2}" y="${yt}" width="${colW}" height="${yb - yt}" fill="${mal ? "#f3b8b2" : "#c9d3e1"}" stroke="${color}" stroke-width="0.8"${dash}/>`;
+    }
+    if (nc === 0) s += `<line x1="${x0 + ancho / 2}" x2="${x0 + ancho / 2}" y1="${yt}" y2="${yb}" stroke="${rojo}" stroke-dasharray="3 3"/>`;
+    if (nc > 12) s += `<text x="${x0 + ancho / 2}" y="${(yt + yb) / 2 + 4}" text-anchor="middle" fill="${gris}" font-size="10.5">${nc} col.</text>`;
+    // losa y masa
+    s += `<line x1="${x0 - 8}" x2="${x0 + ancho + 8}" y1="${yt}" y2="${yt}" stroke="${color}" stroke-width="3"${dash}/>`;
+    if (p.m > 0){
+      const wm = 14 + 56 * p.m / mMax, hm = Math.min(9, Math.max(4, (yb - yt) * 0.35));
+      s += `<rect x="${x0 + ancho / 2 - wm / 2}" y="${yt - hm - 1.5}" width="${wm}" height="${hm}" rx="1.5" fill="${mal ? "#e8a09a" : "#1d4f91"}" opacity="0.85"/>`;
+    }
+    // rótulo
+    const ultimo = p.i === F - 1, rotular = p.i === 0 || ultimo || p.i % paso === paso - 1 || mal;
+    if (rotular){
+      const v = x => x === null ? "falta" : fmtAuto(x);
+      const txt = `P${p.i + 1}${p.i === (N ?? F) - 1 && !p.sobra ? " (techo)" : ""} · h ${v(p.h)} · n ${v(p.n)} · m ${v(p.m)}${p.sobra ? " · SOBRA" : ""}`;
+      s += `<text x="${x0 + ancho + 16}" y="${(yt + yb) / 2 + 4}" fill="${mal ? rojo : tinta}">${esc(txt)}</text>`;
+    }
+    z = z1;
+  });
+  s += `<text x="${x0 + ancho + 16}" y="${H - 10}" fill="${gris}" font-size="10.5">h [m] · n [columnas] · m [t] · ▬ = masa</text>`;
+  s += "</svg>";
+  if (paso > 1) s += `<div class="small">Se rotula un piso de cada ${paso}, además del primero, el techo y los que tienen problemas.</div>`;
+  cont.innerHTML = s;
+};
+
+(function iniciarEsquema(){
+  ["N", "a", "h", "n", "m"].forEach(id => $(id).addEventListener("input", PRES.esquema));
+  ["btnEj", "btnEj2", "btnClear"].forEach(id => $(id).addEventListener("click", PRES.esquema));
+  PRES.esquema();
 })();
 </script>
 </body>
