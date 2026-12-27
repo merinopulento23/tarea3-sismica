@@ -119,6 +119,24 @@
     nav.indice .navcalc,nav.indice .navnota{width:100%}
   }
 
+  /* ---- parte 2: formulario ---- */
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 22px}
+  .inwrap{position:relative}
+  .inwrap input{padding-right:52px !important}
+  .inwrap .suf{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--muted);pointer-events:none;background:#fff;padding-left:4px}
+  .field.bad .inwrap .suf{background:var(--err-soft)}
+  .ubadge{display:inline-block;font-size:11.5px;font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:3px;padding:0 6px;margin-left:4px;vertical-align:1px}
+  .field .help code{font-size:12px;padding:0 3px}
+  .pisos2{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:22px;align-items:start}
+  .vecs{display:grid;gap:14px}
+  .vecs textarea{min-height:46px}
+  figure.esquema{margin:0;border:1px solid var(--line);border-radius:6px;background:#fbfcfd;padding:8px 10px 6px}
+  figure.esquema figcaption{font-size:13px;font-weight:600;margin-bottom:2px}
+  ol.pasos{margin:4px 0 10px;padding-left:20px} ol.pasos li{margin:3px 0}
+  .formato{display:grid;gap:3px;font-size:13px;color:var(--muted);background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
+  .formato b{color:var(--ink)}
+  @media (max-width:1180px){ .pisos2{grid-template-columns:minmax(0,1fr) 380px} }
+  @media (max-width:860px){ .grid3{grid-template-columns:minmax(0,1fr)} .pisos2{grid-template-columns:minmax(0,1fr)} }
 </style>
 </head>
 <body>
@@ -155,14 +173,16 @@
 
 <div class="card" id="ayuda">
   <h2>Cómo usar este programa</h2>
-  <p class="sub" style="margin-bottom:0">
-    Resultados: a) propiedades · b) análisis modal · c) espectros · d) respuesta SRSS · e) verificaciones · f) gráficos · g) exportar a CSV · h) trazabilidad normativa · i) memoria de cálculo.<br>
-    1) Complete los datos (ya vienen valores de ejemplo). 2) Presione <b>Validar y calcular</b>.
-    3) Si hay errores aparecen en un recuadro rojo y el campo con problemas queda marcado; corríjalos y vuelva a presionar.
-    Los valores por piso se escriben <b>desde el piso 1 (el de abajo) hasta el piso N (el techo)</b>, separados por espacios,
-    punto y coma o saltos de línea. La coma decimal y el punto decimal sirven igual (3,5 o 3.5).
-    Para repetir un valor escriba <b>cantidad*valor</b>: por ejemplo <code>5*3,0</code> equivale a <code>3,0 3,0 3,0 3,0 3,0</code>.
-  </p>
+  <ol class="pasos">
+    <li><b>Complete los datos</b> de las secciones 1, 2 y 3 (vienen cargados los datos de un ejemplo). El dibujo del edificio se actualiza mientras escribe.</li>
+    <li><b>Presione «Validar y calcular»</b> (abajo o en el índice de la izquierda).</li>
+    <li><b>Lea los resultados.</b> Arriba aparece un resumen; el detalle va de a) a i). Si hay errores, aparecen en un recuadro rojo y el campo queda marcado: corríjalo y vuelva a calcular.</li>
+  </ol>
+  <div class="formato">
+    <div><b>Valores por piso</b>: del piso 1 (abajo) al piso N (techo), separados por espacio, «;» o salto de línea.</div>
+    <div><b>Decimales</b>: coma o punto, da lo mismo: <code>3,5</code> = <code>3.5</code></div>
+    <div><b>Repetir un valor</b>: cantidad*valor: <code>4*3,0</code> = <code>3,0 3,0 3,0 3,0</code></div>
+  </div>
 </div>
 
 <div id="msgErr" class="msgbox"></div>
@@ -173,68 +193,76 @@
 
 <div class="card" id="sec-1">
   <h2>1. Edificio y material</h2>
-  <p class="sub">Columnas cuadradas iguales en todo el edificio, empotradas arriba y abajo (rigidez de piso k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³).</p>
-  <div class="grid">
+  <p class="sub">Columnas cuadradas iguales en todo el edificio, empotradas arriba y abajo: k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³, con I = β·a⁴/12.</p>
+  <div class="grid3">
     <div class="field" id="f_N">
-      <label for="N">Número de pisos N <span class="unit">(–)</span></label>
-      <input type="number" id="N" min="1" max="30" step="1">
-      <div class="help">Entero de 1 a 30. Cada piso es un grado de libertad.</div>
+      <label for="N">Número de pisos N</label>
+      <div class="inwrap"><input type="number" id="N" min="1" max="30" step="1"><span class="suf">pisos</span></div>
+      <div class="help">Entero de 1 a 30. Debe coincidir con la cantidad de valores de la sección 2.</div>
     </div>
     <div class="field" id="f_G">
       <label for="G">Grado del hormigón G <span class="unit">(NCh170:2016)</span></label>
-      <input type="text" id="G" list="listaG" placeholder="ej. G25">
+      <div class="inwrap"><input type="text" id="G" list="listaG" placeholder="ej. G25"><span class="suf">grado</span></div>
       <datalist id="listaG"></datalist>
       <div class="help" id="G_help">Escriba G17, G20, G25, G30… El programa obtiene f'c.</div>
     </div>
     <div class="field" id="f_a">
-      <label for="a">Lado de la columna a <span class="unit">[cm]</span></label>
-      <input type="text" id="a" inputmode="decimal">
-      <div class="help">Sección cuadrada a × a, igual en todas las columnas.</div>
+      <label for="a">Lado de la columna a</label>
+      <div class="inwrap"><input type="text" id="a" inputmode="decimal" placeholder="ej. 50"><span class="suf">cm</span></div>
+      <div class="help">Sección cuadrada a × a, igual en todas las columnas. En <b>centímetros</b>.</div>
     </div>
     <div class="field" id="f_beta">
-      <label for="beta">Factor de inercia efectiva β <span class="unit">(–, opcional)</span></label>
-      <input type="text" id="beta" inputmode="decimal">
-      <div class="help">I = β·a⁴/12. Use 1,0 para sección bruta (valor por defecto).</div>
+      <label for="beta">Factor de inercia efectiva β <span class="unit">(opcional)</span></label>
+      <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1,0"><span class="suf">–</span></div>
+      <div class="help">I = β·a⁴/12. 1,0 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
     </div>
     <div class="field" id="f_modos">
-      <label for="modos">Modos a considerar <span class="unit">(–, opcional)</span></label>
-      <input type="text" id="modos" inputmode="numeric" placeholder="vacío = todos (N)">
-      <div class="help">Entero entre 1 y N. Si se deja vacío se usan los N modos. El programa avisa si no se alcanza el 90 % de la masa.</div>
+      <label for="modos">Modos a considerar <span class="unit">(opcional)</span></label>
+      <div class="inwrap"><input type="text" id="modos" inputmode="numeric" placeholder="vacío = todos (N)"><span class="suf">modos</span></div>
+      <div class="help">Entero de 1 a N. Vacío = todos. Se avisa si no suman el 90 % de la masa.</div>
     </div>
   </div>
 </div>
 
 <div class="card" id="sec-2">
   <h2>2. Datos por piso</h2>
-  <p class="sub">Escriba N valores en cada casilla, del piso 1 (abajo) al piso N (techo). Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
-  <div class="vecgrid">
-    <div class="field" id="f_h">
-      <label for="h">Altura de cada entrepiso h<sub>i</sub> <span class="unit">[m]</span></label>
-      <textarea id="h"></textarea>
-      <div class="count" id="h_count"></div>
+  <p class="sub">Escriba N valores en cada casilla, <b>del piso 1 (abajo) al piso N (techo)</b>. Debajo de cada casilla se indica cuántos valores leyó el programa.</p>
+  <div class="pisos2">
+    <div class="vecs">
+      <div class="field" id="f_h">
+        <label for="h">Altura de cada entrepiso h<sub>i</sub> <span class="ubadge">m</span></label>
+        <textarea id="h" placeholder="ej. 3,5 3 3 3 3   o   3,5 4*3"></textarea>
+        <div class="count" id="h_count"></div>
+        <div class="help">Formato: <code>3,5 3 3 3 3</code> o <code>3,5 4*3</code> (primer piso más alto).</div>
+      </div>
+      <div class="field" id="f_n">
+        <label for="n">Número de columnas por piso n<sub>i</sub> <span class="ubadge">enteros ≥ 1</span></label>
+        <textarea id="n" placeholder="ej. 4 4 4 4 4   o   5*4"></textarea>
+        <div class="count" id="n_count"></div>
+        <div class="help">Formato: <code>4 4 4 4 4</code> o <code>5*4</code>. Columnas del marco plano en ese piso.</div>
+      </div>
+      <div class="field" id="f_m">
+        <label for="m">Masa de cada piso m<sub>i</sub> <span class="ubadge">t</span></label>
+        <textarea id="m" placeholder="ej. 60 60 60 60 45   o   4*60 45"></textarea>
+        <div class="count" id="m_count"></div>
+        <div class="help">Formato: <code>4*60 45</code>. Incluye todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
+      </div>
     </div>
-    <div class="field" id="f_n">
-      <label for="n">Número de columnas por piso n<sub>i</sub> <span class="unit">(–, enteros ≥ 1)</span></label>
-      <textarea id="n"></textarea>
-      <div class="count" id="n_count"></div>
-    </div>
-    <div class="field" id="f_m">
-      <label for="m">Masa de cada piso m<sub>i</sub> <span class="unit">[t]</span></label>
-      <textarea id="m"></textarea>
-      <div class="count" id="m_count"></div>
-      <div class="help">Incluye todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
-    </div>
+    <figure class="esquema" aria-label="Esquema del edificio según los datos ingresados">
+      <figcaption>Esquema del edificio <span class="small">· se actualiza al escribir · alturas a escala, ancho no</span></figcaption>
+      <div id="esquema"></div>
+    </figure>
   </div>
-  <details style="margin-top:12px" open>
-    <summary>Ver los datos leídos, piso por piso</summary>
+  <details style="margin-top:12px">
+    <summary>Ver los datos leídos, piso por piso (tabla)</summary>
     <div class="tablewrap" id="preview" style="margin-top:8px"></div>
   </details>
 </div>
 
 <div class="card" id="sec-3">
   <h2>3. Acción sísmica y normas</h2>
-  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la tabla de trazabilidad.</p>
-  <div class="grid">
+  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la sección h) Trazabilidad.</p>
+  <div class="grid3">
     <div class="field checks" id="f_normas">
       <label style="font-weight:600">Normas a analizar <span class="unit">(una, varias o todas)</span></label>
       <label><input type="checkbox" name="norma" value="of96"> NCh433 Of.96</label>
@@ -251,14 +279,14 @@
       <div class="help">Of.96 Tabla 6.2 · D.S. 117 Art. 14 · NCh433:2026 Tabla 7.</div>
     </div>
     <div class="field" id="f_suelo">
-      <label for="suelo">Tipo de suelo (caso)</label>
+      <label for="suelo">Tipo de suelo (caso del enunciado)</label>
       <select id="suelo">
         <option value="a">Caso a – Of.96: I · D.S.117: I · 2026: A</option>
         <option value="b">Caso b – Of.96: II · D.S.117: II · 2026: B</option>
         <option value="c">Caso c – Of.96: III · D.S.117: III · 2026: C</option>
         <option value="d">Caso d – Of.96: III · D.S.117: III · 2026: D</option>
       </select>
-      <div class="help">Equivalencia según la tabla del enunciado (1.2).</div>
+      <div class="help">Equivalencia de la tabla del enunciado (1.2).</div>
     </div>
     <div class="field" id="f_cat">
       <label for="cat">Categoría de ocupación</label>
@@ -268,11 +296,11 @@
         <option value="III">III – aglomeración de personas / importantes</option>
         <option value="IV">IV – esenciales / estratégicas</option>
       </select>
-      <div class="help">Determina el coeficiente de importancia I de cada norma.</div>
+      <div class="help">Define el coeficiente de importancia I de cada norma.</div>
     </div>
-    <div class="field">
+    <div class="field" style="grid-column:span 2">
       <label>Sistema estructural</label>
-      <div class="fixed">Marcos de hormigón armado<br>
+      <div class="fixed">Marcos de hormigón armado (fijo)<br>
         <span class="small">Of.96 y mod.2009: «Pórticos – Hormigón armado» · NCh433:2026: «Marcos especiales de hormigón vaciado en sitio» (Tabla 5, fila a)</span></div>
     </div>
   </div>
@@ -1734,6 +1762,91 @@ PRES.despues = function(){
   $("btnClear").addEventListener("click", () => PRES.indice(false));
   window.addEventListener("scroll", () => { if (!PRES.pend){ PRES.pend = true; requestAnimationFrame(PRES.marcar); } }, {passive:true});
   PRES.indice(false);
+})();
+
+/* ---------- Esquema del edificio (formulario): dibujo en vivo de los datos ingresados ----------
+   Solo lee el texto del formulario con las mismas funciones de lectura del programa
+   (leerNumero, leerVector) y dibuja. No valida, no calcula y no cambia nada. */
+PRES.esquema = function(){
+  const cont = $("esquema"); if (!cont) return;
+  const rN = leerNumero($("N").value);
+  const N = (rN.ok && Number.isInteger(rN.v) && rN.v >= 1 && rN.v <= N_MAX) ? rN.v : null;
+  const vec = {};
+  ["h", "n", "m"].forEach(c => { const r = leerVector($(c).value); vec[c] = r.errores.length ? null : r.valores; });
+  const ra = leerNumero($("a").value), aCm = ra.ok && ra.v > 0 ? ra.v : null;
+  const largos = ["h", "n", "m"].map(c => vec[c] ? vec[c].length : 0);
+  const F = Math.max(N || 0, ...largos);
+  if (F === 0){ cont.innerHTML = '<p class="small" style="margin:40px 8px">Escriba N y los valores por piso para ver el esquema.</p>'; return; }
+
+  // alturas: las que falten se dibujan con el promedio de las conocidas (o 3 m), en rojo
+  const hConoc = (vec.h || []).filter(x => x > 0);
+  const hProm = hConoc.length ? hConoc.reduce((s, x) => s + x, 0) / hConoc.length : 3;
+  const pisos = Array.from({length:F}, (_, i) => {
+    const val = c => (vec[c] && i < vec[c].length) ? vec[c][i] : null;
+    const h = val("h"), n = val("n"), m = val("m");
+    return {i, h, n, m, hDib: (h > 0 ? h : hProm), sobra: N !== null && i >= N,
+            falta: N !== null && i < N && (h === null || n === null || m === null)};
+  });
+  const Htot = pisos.reduce((s, p) => s + p.hDib, 0);
+  const mMax = Math.max(1e-9, ...pisos.map(p => p.m > 0 ? p.m : 0));
+
+  // geometría del dibujo
+  const W = 440, H = 440, top = 46, bot = 30, x0 = 58, ancho = 150;
+  const kz = (H - top - bot) / Htot;   // px por metro
+  const Y = z => H - bot - z * kz;
+  const colW = aCm ? Math.max(3, Math.min(10, aCm / 8)) : 4;
+  const rojo = "#b42318", tinta = "#1b2130", gris = "#5a6374";
+  const paso = Math.max(1, Math.ceil(15 / Math.min(...pisos.map(p => p.hDib * kz))));   // cada cuántos pisos se rotula
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="11.5">`;
+  const faltaH = pisos.some(p => !p.sobra && !(p.h > 0));
+  const Htxt = (faltaH ? "≥ " : "") + fmt(pisos.filter(p => !p.sobra).reduce((s, p) => s + (p.h > 0 ? p.h : 0), 0), 2);
+  const mTot = pisos.filter(p => !p.sobra).reduce((s, p) => s + (p.m > 0 ? p.m : 0), 0);
+  s += `<text x="4" y="14" font-size="12.5" font-weight="600" fill="${tinta}">N = ${N ?? "?"} · altura total = ${Htxt} m${faltaH ? " (faltan alturas)" : ""} · Σm = ${fmt(mTot, 1)} t${aCm ? ` · a = ${fmtAuto(aCm)} cm` : ""}</text>`;
+  // cota total
+  const zTop = pisos.filter(p => !p.sobra).reduce((s, p) => s + p.hDib, 0);
+  s += `<line x1="22" x2="22" y1="${Y(0)}" y2="${Y(zTop)}" stroke="${gris}"/><line x1="17" x2="27" y1="${Y(0)}" y2="${Y(0)}" stroke="${gris}"/><line x1="17" x2="27" y1="${Y(zTop)}" y2="${Y(zTop)}" stroke="${gris}"/>`;
+  s += `<text transform="translate(16 ${(Y(0) + Y(zTop)) / 2}) rotate(-90)" text-anchor="middle" fill="${gris}">${Htxt} m</text>`;
+  // suelo empotrado
+  s += `<line x1="${x0 - 14}" x2="${x0 + ancho + 14}" y1="${Y(0)}" y2="${Y(0)}" stroke="${tinta}" stroke-width="2"/>`;
+  for (let x = x0 - 12; x < x0 + ancho + 14; x += 9) s += `<line x1="${x}" y1="${Y(0) + 1}" x2="${x - 7}" y2="${Y(0) + 8}" stroke="${gris}"/>`;
+  let z = 0;
+  pisos.forEach(p => {
+    const z1 = z + p.hDib, yb = Y(z), yt = Y(z1), mal = p.sobra || p.falta || p.h === null;
+    const color = mal ? rojo : tinta, dash = mal ? ' stroke-dasharray="4 3"' : "";
+    if (p.sobra) s += `<rect x="${x0 - 6}" y="${yt}" width="${ancho + 12}" height="${yb - yt}" fill="#fdecea"/>`;
+    // columnas
+    const nc = p.n > 0 ? Math.round(p.n) : 0, nd = Math.min(nc, 12);
+    for (let k = 0; k < nd; k++){
+      const xc = nd === 1 ? x0 + ancho / 2 : x0 + k * ancho / (nd - 1);
+      s += `<rect x="${xc - colW / 2}" y="${yt}" width="${colW}" height="${yb - yt}" fill="${mal ? "#f3b8b2" : "#c9d3e1"}" stroke="${color}" stroke-width="0.8"${dash}/>`;
+    }
+    if (nc === 0) s += `<line x1="${x0 + ancho / 2}" x2="${x0 + ancho / 2}" y1="${yt}" y2="${yb}" stroke="${rojo}" stroke-dasharray="3 3"/>`;
+    if (nc > 12) s += `<text x="${x0 + ancho / 2}" y="${(yt + yb) / 2 + 4}" text-anchor="middle" fill="${gris}" font-size="10.5">${nc} col.</text>`;
+    // losa y masa
+    s += `<line x1="${x0 - 8}" x2="${x0 + ancho + 8}" y1="${yt}" y2="${yt}" stroke="${color}" stroke-width="3"${dash}/>`;
+    if (p.m > 0){
+      const wm = 14 + 56 * p.m / mMax, hm = Math.min(9, Math.max(4, (yb - yt) * 0.35));
+      s += `<rect x="${x0 + ancho / 2 - wm / 2}" y="${yt - hm - 1.5}" width="${wm}" height="${hm}" rx="1.5" fill="${mal ? "#e8a09a" : "#1d4f91"}" opacity="0.85"/>`;
+    }
+    // rótulo
+    const ultimo = p.i === F - 1, rotular = p.i === 0 || ultimo || p.i % paso === paso - 1 || mal;
+    if (rotular){
+      const v = x => x === null ? "falta" : fmtAuto(x);
+      const txt = `P${p.i + 1}${p.i === (N ?? F) - 1 && !p.sobra ? " (techo)" : ""} · h ${v(p.h)} · n ${v(p.n)} · m ${v(p.m)}${p.sobra ? " · SOBRA" : ""}`;
+      s += `<text x="${x0 + ancho + 16}" y="${(yt + yb) / 2 + 4}" fill="${mal ? rojo : tinta}">${esc(txt)}</text>`;
+    }
+    z = z1;
+  });
+  s += `<text x="${x0 + ancho + 16}" y="${H - 10}" fill="${gris}" font-size="10.5">h [m] · n [columnas] · m [t] · ▬ = masa</text>`;
+  s += "</svg>";
+  if (paso > 1) s += `<div class="small">Se rotula un piso de cada ${paso}, además del primero, el techo y los que tienen problemas.</div>`;
+  cont.innerHTML = s;
+};
+
+(function iniciarEsquema(){
+  ["N", "a", "h", "n", "m"].forEach(id => $(id).addEventListener("input", PRES.esquema));
+  ["btnEj", "btnEj2", "btnClear"].forEach(id => $(id).addEventListener("click", PRES.esquema));
+  PRES.esquema();
 })();
 </script>
 </body>
