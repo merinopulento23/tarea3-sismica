@@ -131,6 +131,7 @@
   .field .help code{font-size:12px;padding:0 3px}
   .selmodos{background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
   .selmodos label{font-weight:600} .selmodos select{padding:4px 8px;margin:0 8px;font:inherit}
+  .comprob{display:flex;flex-wrap:wrap;gap:6px 36px} .comprob > div{max-width:100%;min-width:0} .comprob p{margin:6px 0}
   .formulas{margin:0 0 12px}
   .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
   .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.25}
@@ -251,7 +252,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 19:45</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 19:50</b></p>
   </div>
 </header>
 
@@ -805,6 +806,12 @@ function htmlPropiedades(p){
   return h;
 }
 
+// Matriz de comprobación: fuera de la diagonal, lo que está bajo la tolerancia (ruido de redondeo) se escribe 0.
+// Un valor mayor que la tolerancia se muestra tal cual, y la comprobación marca «no cumple».
+function matrizComprob(A, escala, dec){
+  return `<div class="tablewrap"><table><tr><th></th>${A.map((_, j) => `<th>${j+1}</th>`).join("")}</tr>` +
+    A.map((f, i) => `<tr><th>${i+1}</th>${f.map((x, j) => `<td>${i === j ? fmt(x, dec) : Math.abs(x) < TOL * escala ? "0" : fmtAuto(x)}</td>`).join("")}</tr>`).join("") + "</table></div>";
+}
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;   // fracción escrita con HTML
 function htmlModal(p, r){
   const N = r.N;
@@ -841,17 +848,12 @@ function htmlModal(p, r){
   <div class="tablewrap"><table><tr><th>Piso</th>${r.w.map((_, j) => `<th>ϕ<sub>${j+1}</sub></th>`).join("")}</tr>`;
   for (let i = N - 1; i >= 0; i--) h += `<tr><td>${i+1}</td>${r.Phi[i].map(x => `<td>${fmt(x,5)}</td>`).join("")}</tr>`;
   h += `</table></div>
-  <h4>Comprobaciones internas</h4>
-  <div class="tablewrap"><table>
-   <tr><th class="l">Comprobación</th><th class="l">Resultado</th><th>Error máximo</th><th>Estado</th></tr>
-   <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${fmtErr(r.errM)}</td><td>${okBadge(r.errM < TOL)}</td></tr>
-   <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${fmtErr(r.errK)}</td><td>${okBadge(r.errK < TOL)}</td></tr>
-   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,4)} t frente a ${fmt(p.masaTotal,4)} t</td><td>${fmtErr(r.errMasa)}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
-  </table></div>
-  <details><summary>Ver ΦᵀMΦ y ΦᵀKΦ completas</summary>
-   <h4>ΦᵀMΦ [–]</h4>${tablaMatriz(r.PtMP, null, "")}
-   <h4>ΦᵀKΦ [rad²/s²] (diagonal = ω²<sub>n</sub>)</h4>${tablaMatriz(r.PtKP, null, "")}
-  </details>`;
+  <h4>Comprobaciones</h4>
+  <div class="comprob">
+   <div><p><b>1. ΦᵀMΦ = I</b> ${okBadge(r.errM < TOL)}</p>${matrizComprob(r.PtMP, 1, 4)}<p class="small">1 en la diagonal y 0 en el resto.</p></div>
+   <div><p><b>2. ΦᵀKΦ = Ω</b> [rad²/s²] ${okBadge(r.errK < TOL)}</p>${matrizComprob(r.PtKP, Math.max(...r.w2), 2)}<p class="small">ω<sub>n</sub>² en la diagonal y 0 en el resto.</p></div>
+  </div>
+  <p><b>3. ΣM*<sub>n</sub> = Σm<sub>i</sub></b>: ${fmtDato(r.sumMst)} t = ${fmtDato(p.masaTotal)} t ${okBadge(r.errMasa < TOL)}</p>`;
   return h;
 }
 
