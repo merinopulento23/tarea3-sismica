@@ -338,7 +338,7 @@
         <tbody id="gridCuerpo"></tbody>
       </table></div>
       <div class="count" id="pisosEstado"></div>
-      <div class="small">h: altura del entrepiso. n: columnas del marco plano en ese piso (entero). m: masa con todo el peso sísmico del piso (1 t = 1 kN·s²/m).</div>
+      <div class="small">h: altura del entrepiso. n: columnas del marco plano en ese piso (entero). m: masa sísmica del piso, ya dividida por g (1 t = 1 kN·s²/m). Si tiene el peso en kN, divídalo por 9.81; si lo tiene en toneladas-fuerza, escriba el mismo número.</div>
     </div>
     <figure class="esquema" aria-label="Esquema del edificio según los datos ingresados">
       <figcaption>Esquema del edificio <span class="small">(alturas a escala)</span></figcaption>
@@ -782,16 +782,16 @@ function htmlPropiedades(p){
    <tr><td class="l">f'c (${p.grado})</td><td>${fmt(p.fc,1)}</td><td class="l">MPa</td><td class="l small">NCh170:2016, Tabla 1</td></tr>
    <tr><td class="l">E<sub>c</sub> = 4700·√f'c</td><td>${fmt(p.Ec_MPa,1)}</td><td class="l">MPa</td><td class="l small">ACI 318S-08 8.5.1 (vía D.S. 60) · ACI 318-19 19.2.2.1(b) (vía NCh430:2026)</td></tr>
    <tr><td class="l">E<sub>c</sub></td><td>${fmtAuto(p.Ec)}</td><td class="l">kN/m²</td><td class="l small">1 MPa = 1000 kN/m²</td></tr>
-   <tr><td class="l">a</td><td>${fmt(p.a,3)}</td><td class="l">m</td><td class="l small">${fmtAuto(p.a_cm)} cm / 100</td></tr>
+   <tr><td class="l">a</td><td>${fmtAuto(p.a)}</td><td class="l">m</td><td class="l small">${fmtAuto(p.a_cm)} cm / 100</td></tr>
    <tr><td class="l">β</td><td>${fmtAuto(p.beta)}</td><td class="l">–</td><td class="l small">dato</td></tr>
    <tr><td class="l">I = β·a⁴/12</td><td>${p.I.toExponential(5)}</td><td class="l">m⁴</td><td class="l small">por columna</td></tr>
-   <tr><td class="l">Masa total Σm<sub>i</sub></td><td>${fmt(p.masaTotal,3)}</td><td class="l">t</td><td class="l small"></td></tr>
-   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmt(p.P,2)}</td><td class="l">kN</td><td class="l small">g = 9.81 m/s²</td></tr>
+   <tr><td class="l">Masa total Σm<sub>i</sub></td><td>${fmt(p.masaTotal,2)}</td><td class="l">t = kN·s²/m</td><td class="l small">es la masa que entra en M: ω² = k/m</td></tr>
+   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmt(p.P,2)}</td><td class="l">kN</td><td class="l small">g = 9.81 m/s²; al revés, P/g = ${fmt(p.P,2)}/9.81 = ${fmt(p.masaTotal,2)} t</td></tr>
   </table></div>
   <h4>Rigidez de cada piso: k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³</h4>
   <div class="tablewrap"><table><tr><th>Piso</th><th>Cota [m]</th><th>h<sub>i</sub> [m]</th><th>n<sub>i</sub> [–]</th><th>m<sub>i</sub> [t]</th><th>k<sub>i</sub> [kN/m]</th></tr>`;
   for (let i = p.N - 1; i >= 0; i--)
-    h += `<tr><td>${i+1}</td><td>${fmt(p.alturas[i],2)}</td><td>${fmt(p.h[i],2)}</td><td>${p.n[i]}</td><td>${fmt(p.m[i],3)}</td><td>${fmt(p.k[i],1)}</td></tr>`;
+    h += `<tr><td>${i+1}</td><td>${fmt(p.alturas[i],2)}</td><td>${fmt(p.h[i],2)}</td><td>${p.n[i]}</td><td>${fmt(p.m[i],2)}</td><td>${fmt(p.k[i],1)}</td></tr>`;
   h += `</table></div>
   <details><summary>Ver matrices M [t] y K [kN/m]</summary>
    <h4>Matriz de masas M [t] (diagonal)</h4>${tablaMatriz(p.M, 3, "M")}
@@ -810,7 +810,7 @@ function htmlModal(p, r){
   for (let j = 0; j < N; j++){
     const est = j === r.iStar ? ' style="background:var(--acc-soft)"' : "";
     h += `<tr${est}><td>${j+1}${j === r.iStar ? " (T*)" : ""}</td><td>${fmt(r.w[j],4)}</td><td>${fmt(r.f[j],4)}</td><td>${fmt(r.T[j],4)}</td>
-      <td>${fmt(r.Gam[j],4)}</td><td>${fmt(r.Mst[j],3)}</td><td>${fmt(r.pct[j],2)}</td><td>${fmt(r.pctAc[j],2)}</td><td>${j < r.nc ? "sí" : "no"}</td></tr>`;
+      <td>${fmt(r.Gam[j],4)}</td><td>${fmt(r.Mst[j],2)}</td><td>${fmt(r.pct[j],2)}</td><td>${fmt(r.pctAc[j],2)}</td><td>${j < r.nc ? "sí" : "no"}</td></tr>`;
   }
   h += `</table></div>
   <p><b>T* = ${fmt(r.Tstar,4)} s</b> (modo ${r.iStar+1}, el de mayor masa traslacional equivalente M*<sub>n</sub>).
@@ -828,7 +828,7 @@ function htmlModal(p, r){
    <tr><th class="l">Comprobación</th><th class="l">Resultado</th><th>Error máximo</th><th>Estado</th></tr>
    <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${r.errM.toExponential(2)}</td><td>${okBadge(r.errM < TOL)}</td></tr>
    <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${r.errK.toExponential(2)}</td><td>${okBadge(r.errK < TOL)}</td></tr>
-   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,6)} t frente a ${fmt(p.masaTotal,6)} t</td><td>${r.errMasa.toExponential(2)}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
+   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,4)} t frente a ${fmt(p.masaTotal,4)} t</td><td>${r.errMasa.toExponential(2)}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
   </table></div>
   <details><summary>Ver ΦᵀMΦ y ΦᵀKΦ completas</summary>
    <h4>ΦᵀMΦ [–]</h4>${tablaMatriz(r.PtMP, null, "")}
@@ -1002,7 +1002,7 @@ function htmlEspectros(esp, modal){
      <tr><td class="l">S · T0 · T' · n</td><td>${fmt(s.S,2)} · ${fmt(s.T0,2)} s · ${fmt(s.Tp,2)} s · ${fmt(s.n,2)}</td><td class="l small">${D.citaSuelo}${e.clave==="of96" ? " · S no entra en Sa (solo en Cmáx)" : ""}</td></tr>
      ${e.clave === "ds117"
        ? `<tr><td class="l">Ta · Tb · Tc · Td</td><td>${fmt(s.Ta,2)} · ${fmt(s.Tb,2)} · ${fmt(s.Tc,2)} · ${fmt(s.Td,2)} s</td><td class="l small">${D.citaSuelo}</td></tr>
-          <tr><td class="l">αAA · αVV · αDD (×Z) · p</td><td>${fmt(e.sueloZ.aAA,2)} · ${fmt(e.sueloZ.aVV,3)} · ${fmt(e.sueloZ.aDD,3)} · ${fmt(s.p,1)}</td><td class="l small">${D.citaSuelo} (αAA en cm/s²; p es el exponente del tramo de velocidad)</td></tr>`
+          <tr><td class="l">αAA · αVV · αDD (×Z) · p</td><td>${fmt(e.sueloZ.aAA,2)} · ${fmt(e.sueloZ.aVV,4)} · ${fmt(e.sueloZ.aDD,4)} · ${fmt(s.p,1)}</td><td class="l small">${D.citaSuelo} (αAA en cm/s²; p es el exponente del tramo de velocidad)</td></tr>`
        : `<tr><td class="l">p</td><td>${fmt(s.p,1)}</td><td class="l small">${D.citaSuelo}</td></tr>`}
      <tr><td class="l">I (categoría ${ULTIMO_DATOS.cat})</td><td>${fmt(e.I,1)}</td><td class="l small">${D.citaI}</td></tr>
      <tr><td class="l">R · R0</td><td>${e.R} · ${e.R0}</td><td class="l small">${D.citaR}</td></tr>
@@ -1089,9 +1089,9 @@ function htmlRespuesta(props, modal, esp){
     h += `</table></div>
     <div class="tablewrap" style="margin-top:8px"><table>
      <tr><th class="l">Resultado</th><th>SRSS</th><th>ABSSUM (referencia)</th><th>ABSSUM / SRSS</th></tr>
-     <tr><td class="l">Corte basal Q0 [kN]</td><td><b>${fmt(r.Q0,2)}</b></td><td>${fmt(r.Q0abs,2)}</td><td>${fmt(r.Q0abs/r.Q0,3)}</td></tr>
+     <tr><td class="l">Corte basal Q0 [kN]</td><td><b>${fmt(r.Q0,2)}</b></td><td>${fmt(r.Q0abs,2)}</td><td>${fmt(r.Q0abs/r.Q0,4)}</td></tr>
      <tr><td class="l">Q0/P [–] (P = ${fmt(props.P,2)} kN)</td><td><b>${fmt(r.Q0P,5)}</b></td><td>${fmt(r.Q0abs/props.P,5)}</td><td></td></tr>
-     <tr><td class="l">Desplazamiento del techo [cm]</td><td><b>${fmt(r.u[N-1],4)}</b></td><td>${fmt(r.uTechoAbs,4)}</td><td>${fmt(r.uTechoAbs/r.u[N-1],3)}</td></tr>
+     <tr><td class="l">Desplazamiento del techo [cm]</td><td><b>${fmt(r.u[N-1],4)}</b></td><td>${fmt(r.uTechoAbs,4)}</td><td>${fmt(r.uTechoAbs/r.u[N-1],4)}</td></tr>
      <tr><td class="l">Momento volcante en la base M0 [kN·m]</td><td><b>${fmt(r.M0,2)}</b></td><td>–</td><td></td></tr>
     </table></div>`;
   }
@@ -2013,7 +2013,7 @@ PRES.resumen = function(){
   let h = `<section class="resclave" id="resumenClave" aria-label="Resumen de resultados">
     <div class="kpis">
       ${chip("T<sub>1</sub> (modo fundamental)", fmt(md.T[0], 4) + " s", "T* = " + fmt(md.Tstar, 4) + " s (modo " + (md.iStar + 1) + ")")}
-      ${chip("Peso sísmico P", fmt(p.P, 2) + " kN", "Σm = " + fmt(p.masaTotal, 3) + " t")}
+      ${chip("Peso sísmico P", fmt(p.P, 2) + " kN", "Σm = " + fmt(p.masaTotal, 2) + " t")}
       ${chip("Masa de los modos considerados", fmt(md.pctConsiderado, 2) + " %",
              md.nc + " de " + md.N + " modos · " + (masaOk ? "≥ 90 % ✓" : "<b>menor que 90 %</b>"), masaOk ? "" : "malo")}
     </div>
