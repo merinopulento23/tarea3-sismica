@@ -46,7 +46,7 @@ Nota: el nombre del archivo es `programa.html`, tal como se pidió en el chat; e
 | h) Trazabilidad | Cada parámetro normativo usado, con valor, norma, artículo/tabla y fila de `parametros_normativos.md` |
 | i) Memoria de cálculo | Un modo y un piso elegidos, con fórmulas y valores reemplazados |
 
-Botones extra: «Cargar ejemplo (5 pisos)», «Cargar caso del enunciado, 2 a): 2 pisos iguales» (para la parte 2a) y «Borrar todo».
+La página parte vacía. Botones extra: «Cargar caso del enunciado, 2 a): 2 pisos iguales» (para la parte 2a) y «Borrar todo».
 
 ## 4. Qué se hizo en cada etapa
 

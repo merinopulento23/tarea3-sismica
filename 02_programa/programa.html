@@ -397,7 +397,6 @@
 <div class="card">
   <div class="btns">
     <button type="button" class="primary" id="btnCalc">Validar y calcular</button>
-    <button type="button" id="btnEj">Cargar ejemplo (5 pisos)</button>
     <button type="button" class="gris" id="btnEj2" title="Caso que pide el enunciado, parte 2 a)">Cargar caso del enunciado, 2 a): 2 pisos iguales</button>
     <button type="button" id="btnClear">Borrar todo</button>
   </div>
@@ -1706,9 +1705,9 @@ function cargar(d){
   $("zona").value = d.zona; $("suelo").value = d.suelo; $("cat").value = d.cat;
   limpiarMensajes(); armarPisos();
 }
-const EJEMPLO = {N:"5", G:"G25", a:"50", beta:"1.0",
-  h:["3.5","3.0","3.0","3.0","3.0"], n:["4","4","4","4","4"], m:["60","60","60","60","45"],
+const VACIO = {N:"", G:"", a:"", beta:"1.0", h:[], n:[], m:[],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
+// Caso de 2 pisos iguales del enunciado, parte 2 a). Los valores los eligió el grupo.
 const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1.0",
   h:["3.0","3.0"], n:["3","3"], m:["30","30"],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
@@ -1841,10 +1840,9 @@ function resumenDatos(d){
     .filter(g => NORMA.grados[g] >= NORMA.gradoMinHA)
     .map(g => `<option value="${g}">${g} – f'c = ${NORMA.grados[g]} MPa</option>`).join("");
   $("btnCalc").addEventListener("click", () => { $("modos").value = ""; calcular(); });   // siempre con todos los modos
-  $("btnEj").addEventListener("click", () => cargar(EJEMPLO));
   $("btnEj2").addEventListener("click", () => cargar(EJEMPLO2));
   $("btnClear").addEventListener("click", () => {
-    cargar({N:"",G:"",a:"",beta:"1.0",modos:"",h:[],n:[],m:[],normas:[],zona:"2",suelo:"b",cat:"II"});
+    cargar(VACIO);
     $("resBody").innerHTML = '<p class="pending">Presione «Validar y calcular» para ver los resultados.</p>';
   });
   $("N").addEventListener("change", () => { $("modos").value = ""; armarPisos(); });
@@ -1861,7 +1859,7 @@ function resumenDatos(d){
     ["h","n","m"].forEach(c => { const v = $("todos_" + c).value.trim(); if (v !== ""){ for (let i = 0; i < nPisos(); i++) PISOS[c][i] = v; $("todos_" + c).value = ""; } });
     armarPisos();
   });
-  cargar(EJEMPLO);
+  cargar(VACIO);
 })();
 </script>
 <script>
