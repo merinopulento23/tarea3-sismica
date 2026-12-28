@@ -131,6 +131,10 @@
   .field .help code{font-size:12px;padding:0 3px}
   .selmodos{background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
   .selmodos label{font-weight:600} .selmodos select{padding:4px 8px;margin:0 8px;font:inherit}
+  .formulas{margin:0 0 12px}
+  .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
+  .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.25}
+  .frac span{display:block;padding:0 4px} .frac span:first-child{border-bottom:1px solid currentColor}
   .gridpisos{width:100%;border-collapse:collapse}
   .gridpisos th{white-space:nowrap}
   .gridpisos td{padding:3px 6px}
@@ -247,7 +251,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm</p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 19:45</b></p>
   </div>
 </header>
 
@@ -801,11 +805,24 @@ function htmlPropiedades(p){
   return h;
 }
 
+const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;   // fracción escrita con HTML
 function htmlModal(p, r){
   const N = r.N;
   let h = `<h3 class="sec">b) Análisis modal</h3>
-  <p class="small">K ϕ = ω² M ϕ resuelto con Cholesky (M = L·Lᵀ) y Jacobi sobre L⁻¹·K·L⁻ᵀ (${r.barridos} barrido${r.barridos===1?"":"s"}).
-  Φ normalizada con ΦᵀMΦ = I; signo elegido para que el techo sea positivo. Modos considerados: ${r.nc} de ${N}.</p>
+  <p class="small">Modos considerados: ${r.nc} de ${N}. En cada modo, el techo se toma positivo.</p>
+  <details class="formulas"><summary>Ver fórmulas</summary>
+  <div class="tablewrap"><table>
+   <tr><th class="l">Resultado</th><th class="l">Fórmula</th><th class="l">Nota</th></tr>
+   <tr><td class="l">Frecuencias ω<sub>n</sub></td><td class="l fx">det(K − ω<sup>2</sup>M) = 0</td><td class="l small">una por piso, de menor a mayor</td></tr>
+   <tr><td class="l">Formas modales ϕ<sub>n</sub></td><td class="l fx">(K − ω<sub>n</sub><sup>2</sup>M) ϕ<sub>n</sub> = 0</td><td class="l small">normalizadas con ϕ<sub>n</sub><sup>T</sup> M ϕ<sub>n</sub> = 1</td></tr>
+   <tr><td class="l">Frecuencia y período</td><td class="l fx">f<sub>n</sub> = ${frac("ω<sub>n</sub>", "2π")} &emsp; T<sub>n</sub> = ${frac("2π", "ω<sub>n</sub>")}</td><td class="l small">Hz y s</td></tr>
+   <tr><td class="l">Factor de participación</td><td class="l fx">Γ<sub>n</sub> = ϕ<sub>n</sub><sup>T</sup> M 1 = Σ m<sub>i</sub> ϕ<sub>in</sub></td><td class="l small">suma sobre los pisos i</td></tr>
+   <tr><td class="l">Masa equivalente del modo</td><td class="l fx">M*<sub>n</sub> = Γ<sub>n</sub><sup>2</sup></td><td class="l small">porque ϕ<sub>n</sub><sup>T</sup> M ϕ<sub>n</sub> = 1; además Σ M*<sub>n</sub> = Σ m<sub>i</sub></td></tr>
+   <tr><td class="l">Masa acumulada</td><td class="l fx">${frac("M*<sub>1</sub> + … + M*<sub>n</sub>", "Σ m<sub>i</sub>")} · 100</td><td class="l small">debe llegar al 90 %</td></tr>
+   <tr><td class="l">Período T*</td><td class="l fx">T<sub>n</sub> del modo con mayor M*<sub>n</sub></td><td class="l small">se usa para calcular R*</td></tr>
+  </table></div>
+  <p class="small">Los valores reemplazados de un modo están en la sección i). Método numérico: Cholesky (M = L·Lᵀ) y Jacobi sobre L⁻¹·K·L⁻ᵀ (${r.barridos} barrido${r.barridos===1?"":"s"}).</p>
+  </details>
   <div class="tablewrap"><table>
    <tr><th>Modo n</th><th>ω<sub>n</sub> [rad/s]</th><th>f<sub>n</sub> [Hz]</th><th>T<sub>n</sub> [s]</th><th>Γ<sub>n</sub> [t<sup>½</sup>]</th><th>M*<sub>n</sub> [t]</th><th>M*<sub>n</sub>/Σm [%]</th><th>% acumulado</th><th>¿Se considera?</th></tr>`;
   for (let j = 0; j < N; j++){
