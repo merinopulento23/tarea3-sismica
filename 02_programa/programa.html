@@ -316,8 +316,8 @@
     </div>
     <div class="field" id="f_beta">
       <label for="beta">Factor de inercia efectiva β <span class="unit">(opcional)</span></label>
-      <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1.0"><span class="suf">–</span></div>
-      <div class="help">I = β·a⁴/12. 1.0 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
+      <div class="inwrap"><input type="text" id="beta" inputmode="decimal" placeholder="1"><span class="suf">–</span></div>
+      <div class="help">I = β·a⁴/12. 1 = sección bruta (por defecto); un valor menor reduce la inercia.</div>
     </div>
   </div>
 </div>
@@ -436,10 +436,13 @@ const NORMAS_NOMBRE = {of96:"NCh433 Of.96", ds117:"D.S. N°117", n2026:"NCh433:2
 const N_MAX = 15;   // el enunciado exige al menos N = 10; el grupo fijó 15 como máximo (27-12-2026)
 
 /* ===================== utilidades de formato ===================== */
-function fmt(x, dec){            // número con punto decimal, sin separador de miles
+function fmt(x, dec){            // punto decimal, sin separador de miles; si los decimales son todos 0, no se escriben
   if (x === null || x === undefined || !isFinite(x)) return "–";
-  return x.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:false});
+  const t = x.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:false}).replace(/\.0+$/, "");
+  return t === "-0" ? "0" : t;
 }
+const fmtDato = x => fmt(x, 2).replace(/(\.\d*?)0+$/, "$1");   // datos, masas y pesos: hasta 2 decimales, sin ceros al final
+const fmtErr = x => x === 0 ? "0" : x.toExponential(2);   // errores de las comprobaciones
 function fmtAuto(x){
   if (!isFinite(x)) return "–";
   const ax = Math.abs(x);
@@ -548,7 +551,7 @@ function validar(entrada){
 
   // --- beta ---
   const sb = String(entrada.beta).trim();
-  if (sb === "") { datos.beta = 1.0; W("beta", "β estaba vacío; se usa β = 1.0 (sección bruta)."); }
+  if (sb === "") { datos.beta = 1.0; W("beta", "β estaba vacío; se usa β = 1 (sección bruta)."); }
   else {
     const rb = leerNumero(sb);
     if (!rb.ok) E("beta", `Factor β: ${rb.msg}.`);
@@ -718,7 +721,7 @@ function jacobi(A0){
   return {valores: A.map((f, i) => f[i]), vectores: V, barridos};
 }
 
-// Resuelve K φ = ω² M φ con Cholesky (M = L Lᵀ) + Jacobi sobre A = L⁻¹ K L⁻ᵀ.
+// Resuelve K ϕ = ω² M ϕ con Cholesky (M = L Lᵀ) + Jacobi sobre A = L⁻¹ K L⁻ᵀ.
 function analisisModal(p, modosConsiderar){
   const N = p.N;
   const L = cholesky(p.M), Li = invTriInf(L);
@@ -731,13 +734,13 @@ function analisisModal(p, modosConsiderar){
   orden.forEach((col, j) => {
     w2.push(jac.valores[col]);
     const psi = jac.vectores.map(f => f[col]);
-    const phi = LiT.map(f => f.reduce((s, x, k) => s + x * psi[k], 0));   // φ = L⁻ᵀ ψ
+    const phi = LiT.map(f => f.reduce((s, x, k) => s + x * psi[k], 0));   // ϕ = L⁻ᵀ ψ
     const signo = phi[N - 1] < 0 ? -1 : 1;                                // techo positivo
     for (let i = 0; i < N; i++) Phi[i][j] = signo * phi[i];
   });
   if (w2.some(x => !(x > 0))) throw new Error("Se obtuvo una frecuencia nula o negativa: la matriz de rigidez no es definida positiva.");
   const w = w2.map(Math.sqrt), f = w.map(x => x / (2 * Math.PI)), T = w.map(x => 2 * Math.PI / x);
-  // Γn = φnᵀ M 1 ;  M*n = Γn²  (con φᵀMφ = 1)
+  // Γn = ϕnᵀ M 1 ;  M*n = Γn²  (con ϕᵀMϕ = 1)
   const Gam = [], Mst = [];
   for (let j = 0; j < N; j++){
     let g = 0; for (let i = 0; i < N; i++) g += Phi[i][j] * p.m[i];
@@ -785,25 +788,23 @@ function htmlPropiedades(p){
    <tr><td class="l">a</td><td>${fmtAuto(p.a)}</td><td class="l">m</td><td class="l small">${fmtAuto(p.a_cm)} cm / 100</td></tr>
    <tr><td class="l">β</td><td>${fmtAuto(p.beta)}</td><td class="l">–</td><td class="l small">dato</td></tr>
    <tr><td class="l">I = β·a⁴/12</td><td>${p.I.toExponential(5)}</td><td class="l">m⁴</td><td class="l small">por columna</td></tr>
-   <tr><td class="l">Masa total Σm<sub>i</sub></td><td>${fmt(p.masaTotal,2)}</td><td class="l">t = kN·s²/m</td><td class="l small">es la masa que entra en M: ω² = k/m</td></tr>
-   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmt(p.P,2)}</td><td class="l">kN</td><td class="l small">g = 9.81 m/s²; al revés, P/g = ${fmt(p.P,2)}/9.81 = ${fmt(p.masaTotal,2)} t</td></tr>
+   <tr><td class="l">Masa total Σm<sub>i</sub></td><td>${fmtDato(p.masaTotal)}</td><td class="l">t = kN·s²/m</td><td class="l small">es la masa que entra en M: ω² = k/m</td></tr>
+   <tr><td class="l">Peso sísmico P = Σm<sub>i</sub>·g</td><td>${fmtDato(p.P)}</td><td class="l">kN</td><td class="l small">g = 9.81 m/s²; al revés, P/g = ${fmtDato(p.P)}/9.81 = ${fmtDato(p.masaTotal)} t</td></tr>
   </table></div>
   <h4>Rigidez de cada piso: k<sub>i</sub> = n<sub>i</sub>·12·E<sub>c</sub>·I / h<sub>i</sub>³</h4>
   <div class="tablewrap"><table><tr><th>Piso</th><th>Cota [m]</th><th>h<sub>i</sub> [m]</th><th>n<sub>i</sub> [–]</th><th>m<sub>i</sub> [t]</th><th>k<sub>i</sub> [kN/m]</th></tr>`;
   for (let i = p.N - 1; i >= 0; i--)
-    h += `<tr><td>${i+1}</td><td>${fmt(p.alturas[i],2)}</td><td>${fmt(p.h[i],2)}</td><td>${p.n[i]}</td><td>${fmt(p.m[i],2)}</td><td>${fmt(p.k[i],1)}</td></tr>`;
+    h += `<tr><td>${i+1}</td><td>${fmtDato(p.alturas[i])}</td><td>${fmtDato(p.h[i])}</td><td>${p.n[i]}</td><td>${fmtDato(p.m[i])}</td><td>${fmt(p.k[i],1)}</td></tr>`;
   h += `</table></div>
-  <details><summary>Ver matrices M [t] y K [kN/m]</summary>
-   <h4>Matriz de masas M [t] (diagonal)</h4>${tablaMatriz(p.M, 3, "M")}
-   <h4>Matriz de rigidez K [kN/m] (tridiagonal, modelo de corte)</h4>${tablaMatriz(p.K, 1, "K")}
-  </details>`;
+  <h4>Matriz de masas M [t] (diagonal)</h4>${tablaMatriz(p.M, null, "M")}
+  <h4>Matriz de rigidez K [kN/m] (tridiagonal, modelo de corte)</h4>${tablaMatriz(p.K, 1, "K")}`;
   return h;
 }
 
 function htmlModal(p, r){
   const N = r.N;
   let h = `<h3 class="sec">b) Análisis modal</h3>
-  <p class="small">K φ = ω² M φ resuelto con Cholesky (M = L·Lᵀ) y Jacobi sobre L⁻¹·K·L⁻ᵀ (${r.barridos} barrido${r.barridos===1?"":"s"}).
+  <p class="small">K ϕ = ω² M ϕ resuelto con Cholesky (M = L·Lᵀ) y Jacobi sobre L⁻¹·K·L⁻ᵀ (${r.barridos} barrido${r.barridos===1?"":"s"}).
   Φ normalizada con ΦᵀMΦ = I; signo elegido para que el techo sea positivo. Modos considerados: ${r.nc} de ${N}.</p>
   <div class="tablewrap"><table>
    <tr><th>Modo n</th><th>ω<sub>n</sub> [rad/s]</th><th>f<sub>n</sub> [Hz]</th><th>T<sub>n</sub> [s]</th><th>Γ<sub>n</sub> [t<sup>½</sup>]</th><th>M*<sub>n</sub> [t]</th><th>M*<sub>n</sub>/Σm [%]</th><th>% acumulado</th><th>¿Se considera?</th></tr>`;
@@ -820,15 +821,15 @@ function htmlModal(p, r){
    <select id="modosSel"><option value="">Todos (${N})</option>${Array.from({length:N - 1}, (_, i) => `<option value="${i+1}"${r.nc === i+1 ? " selected" : ""}>${i === 0 ? "Solo el modo 1" : "Modos 1 a " + (i+1)} (${fmt(r.pctAc[i],2)} %)</option>`).join("")}</select>
    <span class="small">Al cambiarlo se recalcula todo. «Validar y calcular» siempre usa todos los modos.</span></p>
   <h4>Matriz modal Φ normalizada (columna n = modo n; fila i = piso i) [1/√t]</h4>
-  <div class="tablewrap"><table><tr><th>Piso</th>${r.w.map((_, j) => `<th>φ<sub>${j+1}</sub></th>`).join("")}</tr>`;
+  <div class="tablewrap"><table><tr><th>Piso</th>${r.w.map((_, j) => `<th>ϕ<sub>${j+1}</sub></th>`).join("")}</tr>`;
   for (let i = N - 1; i >= 0; i--) h += `<tr><td>${i+1}</td>${r.Phi[i].map(x => `<td>${fmt(x,5)}</td>`).join("")}</tr>`;
   h += `</table></div>
   <h4>Comprobaciones internas</h4>
   <div class="tablewrap"><table>
    <tr><th class="l">Comprobación</th><th class="l">Resultado</th><th>Error máximo</th><th>Estado</th></tr>
-   <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${r.errM.toExponential(2)}</td><td>${okBadge(r.errM < TOL)}</td></tr>
-   <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${r.errK.toExponential(2)}</td><td>${okBadge(r.errK < TOL)}</td></tr>
-   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,4)} t frente a ${fmt(p.masaTotal,4)} t</td><td>${r.errMasa.toExponential(2)}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
+   <tr><td class="l">ΦᵀMΦ = I</td><td class="l small">máx |(ΦᵀMΦ)ᵢⱼ − δᵢⱼ|</td><td>${fmtErr(r.errM)}</td><td>${okBadge(r.errM < TOL)}</td></tr>
+   <tr><td class="l">ΦᵀKΦ = Ω = diag(ω²)</td><td class="l small">máx |(ΦᵀKΦ)ᵢⱼ − Ωᵢⱼ| / máx ω²</td><td>${fmtErr(r.errK)}</td><td>${okBadge(r.errK < TOL)}</td></tr>
+   <tr><td class="l">ΣM*<sub>n</sub> = Σm<sub>i</sub></td><td class="l">${fmt(r.sumMst,4)} t frente a ${fmt(p.masaTotal,4)} t</td><td>${fmtErr(r.errMasa)}</td><td>${okBadge(r.errMasa < TOL)}</td></tr>
   </table></div>
   <details><summary>Ver ΦᵀMΦ y ΦᵀKΦ completas</summary>
    <h4>ΦᵀMΦ [–]</h4>${tablaMatriz(r.PtMP, null, "")}
@@ -1028,8 +1029,8 @@ let ULTIMO_DATOS = null;
 
 /* =====================================================================
    ETAPA 4 – RESPUESTA MODAL ESPECTRAL (SRSS y, como referencia, ABSSUM)
-   Por modo n:  z_n = Γn·Sd,n [cm]   u_in = φin·z_n [cm]
-                F_in = m_i·φin·Γn·Sa,n·g [kN]   V_in = Σ_{j≥i} F_jn   M0_n = Σ F_in·cota_i
+   Por modo n:  z_n = Γn·Sd,n [cm]   u_in = ϕin·z_n [cm]
+                F_in = m_i·ϕin·Γn·Sa,n·g [kN]   V_in = Σ_{j≥i} F_jn   M0_n = Σ F_in·cota_i
    u, F, V, Q0 y M0 se combinan por separado (SRSS) usando solo los modos considerados.
    La deriva es la diferencia de los u ya combinados, en valor absoluto: Δi = |ui − ui−1| (método del
    programa de la calculadora del grupo, decidido el 27-12-2026). Si ui < ui−1 se avisa al usuario.
@@ -1070,8 +1071,8 @@ function respuesta(props, modal, e){
 function htmlRespuesta(props, modal, esp){
   const N = props.N;
   let h = `<h3 class="sec">d) Respuesta combinada (SRSS)</h3>
-  <p class="small">Se usan los ${modal.nc} modo${modal.nc===1?"":"s"} considerado${modal.nc===1?"":"s"}. z<sub>n</sub> = Γ<sub>n</sub>·Sd<sub>n</sub>; u<sub>in</sub> = φ<sub>in</sub>·z<sub>n</sub>;
-  F<sub>in</sub> = m<sub>i</sub>·φ<sub>in</sub>·Γ<sub>n</sub>·Sa<sub>n</sub>·g; V<sub>in</sub> = suma de F desde el techo hasta el piso i; M0<sub>n</sub> = Σ F<sub>in</sub>·cota<sub>i</sub>.
+  <p class="small">Se usan los ${modal.nc} modo${modal.nc===1?"":"s"} considerado${modal.nc===1?"":"s"}. z<sub>n</sub> = Γ<sub>n</sub>·Sd<sub>n</sub>; u<sub>in</sub> = ϕ<sub>in</sub>·z<sub>n</sub>;
+  F<sub>in</sub> = m<sub>i</sub>·ϕ<sub>in</sub>·Γ<sub>n</sub>·Sa<sub>n</sub>·g; V<sub>in</sub> = suma de F desde el techo hasta el piso i; M0<sub>n</sub> = Σ F<sub>in</sub>·cota<sub>i</sub>.
   u, F, V, Q0 y M0 se combinan por separado: X = √(Σ X<sub>n</sub>²). La deriva es la diferencia de los desplazamientos ya combinados, en valor absoluto: Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|. La norma exige CQC; el programa usa SRSS como pide el enunciado (decisión A1).
   Valores <b>sin escalar</b> (el escalamiento por corte mínimo está en las verificaciones).</p>`;
   for (const e of esp){
@@ -1081,11 +1082,11 @@ function htmlRespuesta(props, modal, esp){
      <tr><th>Modo</th><th>Γ<sub>n</sub></th><th>Sd<sub>n</sub> [cm]</th><th>z<sub>n</sub> = Γ·Sd [cm]</th><th>u techo<sub>n</sub> [cm]</th><th>Q0<sub>n</sub> [kN]</th><th>M*<sub>n</sub>·Sa<sub>n</sub>·g [kN]</th><th>M0<sub>n</sub> [kN·m]</th></tr>
      ${r.porModo.map(m => `<tr><td>${m.n}</td><td>${fmt(m.Gam,4)}</td><td>${fmt(m.Sd,4)}</td><td>${fmt(m.z,4)}</td><td>${fmt(m.u[N-1],4)}</td><td>${fmt(m.Q0,2)}</td><td>${fmt(m.Q0chk,2)}</td><td>${fmt(m.M0,2)}</td></tr>`).join("")}
     </table></div>
-    <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${r.errQ0.toExponential(2)} ${okBadge(r.errQ0 < TOL)}</p>
+    <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${fmtErr(r.errQ0)} ${okBadge(r.errQ0 < TOL)}</p>
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>Cota [m]</th><th>h [m]</th><th>u [cm]</th><th>Δ [cm]</th><th>Δ/h [–]</th><th>F [kN]</th><th>V [kN]</th></tr>`;
     for (let i = N - 1; i >= 0; i--)
-      h += `<tr><td>${i+1}</td><td>${fmt(props.alturas[i],2)}</td><td>${fmt(props.h[i],2)}</td><td>${fmt(r.u[i],4)}</td><td>${fmt(r.d[i],4)}</td><td>${fmt(r.ratio[i],6)}</td><td>${fmt(r.F[i],2)}</td><td>${fmt(r.V[i],2)}</td></tr>`;
+      h += `<tr><td>${i+1}</td><td>${fmtDato(props.alturas[i])}</td><td>${fmtDato(props.h[i])}</td><td>${fmt(r.u[i],4)}</td><td>${fmt(r.d[i],4)}</td><td>${fmt(r.ratio[i],6)}</td><td>${fmt(r.F[i],2)}</td><td>${fmt(r.V[i],2)}</td></tr>`;
     h += `</table></div>
     <div class="tablewrap" style="margin-top:8px"><table>
      <tr><th class="l">Resultado</th><th>SRSS</th><th>ABSSUM (referencia)</th><th>ABSSUM / SRSS</th></tr>
@@ -1127,7 +1128,7 @@ const VERIF_NORMA = {
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 9, fila «6 o más»
     CmaxTxt: "Cmáx = 0.35·S·A0/g (Tabla 9, R = 7: fila «6 o más»)",
     citaQ: "NCh433:2026, 6.3.6.1 (Qmín), 6.3.6.2 (Qmáx), 6.2.3.1.2 y Tabla 9 (fila 8.3)",
-    lim: 0.0020, limTxt: "Dcm ≤ 0.0020·h en el centro de masas (marcos especiales de HA vaciados en sitio)",
+    lim: 0.0020, limTxt: "Dcm ≤ 0.002·h en el centro de masas (marcos especiales de HA vaciados en sitio)",
     citaD: "NCh433:2026, 5.9.2, Tabla 5 y definición de Dcm en 3.2 (fila 9.3)"
   }
 };
@@ -1166,7 +1167,7 @@ function htmlVerificaciones(props, esp){
       : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span> → se escala todo por ${fmt(v.fSol,4)} (obligatorio); luego Q0 = Qmín`
       : `<span class="warnt">EXCEDE Qmáx</span> → las fuerzas se pueden reducir por ${fmt(v.fOpc,4)} (opcional)`;
     h += `<tr><td class="l">${e.nombre}</td><td>${fmt(e.resp.Q0,2)}</td><td>${fmt(v.Qmin,2)}</td><td>${fmt(v.Qmax,2)}</td><td class="l">${corte}</td>
-      <td>${fmt(v.ratio[v.iMax],6)} (${v.iMax+1})</td><td>${fmt(VERIF_NORMA[e.clave].lim,4)}</td>
+      <td>${fmt(v.ratio[v.iMax],6)} (${v.iMax+1})</td><td>${fmtAuto(VERIF_NORMA[e.clave].lim)}</td>
       <td class="l">${v.cumpleDeriva ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}</td></tr>`;
   }
   h += "</table></div>";
@@ -1181,21 +1182,21 @@ function htmlVerificaciones(props, esp){
      <tr><td class="l">Qmáx = I·Cmáx·P</td><td>${fmt(v.Qmax,2)} kN</td><td class="l small">${V.citaQ}</td></tr>
      <tr><td class="l">Q0 (SRSS)</td><td>${fmt(r.Q0,2)} kN</td><td class="l small">Q0/P = ${fmt(r.Q0P,5)}</td></tr>
      <tr><td class="l">Resultado</td><td colspan="2" class="l">${
-       v.caso === "ok" ? '<span class="okt">CUMPLE</span>: Qmín ≤ Q0 ≤ Qmáx. No se escala (factor 1.0).'
+       v.caso === "ok" ? '<span class="okt">CUMPLE</span>: Qmín ≤ Q0 ≤ Qmáx. No se escala (factor 1).'
        : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span>: se <b>deben</b> multiplicar desplazamientos y solicitaciones por Qmín/Q0 = <b>${fmt(v.fSol,4)}</b>. Q0 escalado = ${fmt(v.Q0Dis,2)} kN.`
        : `<span class="warnt">Q0 &gt; Qmáx</span>: las solicitaciones <b>pueden</b> multiplicarse por Qmáx/Q0 = <b>${fmt(v.fOpc,4)}</b> (Q0 reducido = ${fmt(v.Qmax,2)} kN). Esto no rige para los desplazamientos. Las tablas muestran las fuerzas sin reducir.`
      }</td></tr>
     </table></div>
     <p class="small" style="margin-top:10px"><b>Deriva:</b> ${V.limTxt} · ${V.citaD}. Factor aplicado a los desplazamientos: ${fmt(v.fDesp,4)}.</p>
     <div class="tablewrap"><table>
-     <tr><th>Piso</th><th>h [m]</th><th>u diseño [cm]</th><th>Δ diseño [cm]</th><th>Límite ${fmt(V.lim,4)}·h [cm]</th><th>Δ/h [–]</th><th>Estado</th><th>F diseño [kN]</th><th>V diseño [kN]</th>${v.caso==="sobre" ? "<th>V reducido opcional [kN]</th>" : ""}</tr>`;
+     <tr><th>Piso</th><th>h [m]</th><th>u diseño [cm]</th><th>Δ diseño [cm]</th><th>Límite ${fmtAuto(V.lim)}·h [cm]</th><th>Δ/h [–]</th><th>Estado</th><th>F diseño [kN]</th><th>V diseño [kN]</th>${v.caso==="sobre" ? "<th>V reducido opcional [kN]</th>" : ""}</tr>`;
     for (let i = N - 1; i >= 0; i--)
-      h += `<tr${v.cumplePiso[i] ? "" : ' style="background:var(--err-soft)"'}><td>${i+1}</td><td>${fmt(props.h[i],2)}</td><td>${fmt(v.uDis[i],4)}</td><td>${fmt(v.dDis[i],4)}</td><td>${fmt(v.limite[i],4)}</td>
+      h += `<tr${v.cumplePiso[i] ? "" : ' style="background:var(--err-soft)"'}><td>${i+1}</td><td>${fmtDato(props.h[i])}</td><td>${fmt(v.uDis[i],4)}</td><td>${fmt(v.dDis[i],4)}</td><td>${fmt(v.limite[i],4)}</td>
         <td>${fmt(v.ratio[i],6)}</td><td>${v.cumplePiso[i] ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}</td>
         <td>${fmt(v.FDis[i],2)}</td><td>${fmt(v.VDis[i],2)}</td>${v.caso==="sobre" ? `<td>${fmt(r.V[i]*v.fOpc,2)}</td>` : ""}</tr>`;
     h += `</table></div>
     <div class="veredicto ${v.cumpleDeriva ? "ok" : "bad"}">${e.nombre}: deriva de entrepiso <b>${v.cumpleDeriva ? "CUMPLE" : "NO CUMPLE"}</b>
-      (máxima Δ/h = ${fmt(v.ratio[v.iMax],6)} en el piso ${v.iMax+1}; límite ${fmt(V.lim,4)}).
+      (máxima Δ/h = ${fmt(v.ratio[v.iMax],6)} en el piso ${v.iMax+1}; límite ${fmtAuto(V.lim)}).
       Corte basal: ${v.caso === "ok" ? "CUMPLE." : v.caso === "bajo" ? `Q0 &lt; Qmín, respuesta escalada por ${fmt(v.fSol,4)}.` : `Q0 &gt; Qmáx; se pueden reducir las fuerzas por ${fmt(v.fOpc,4)}.`}</div>`;
   }
   return h;
@@ -1351,14 +1352,14 @@ function htmlGraficos(props, modal, esp){
   h += `<p class="small">Las líneas verticales punteadas son los períodos de los modos considerados; se rotulan los que tienen espacio (los demás se identifican pasando el mouse sobre las marcas).</p>`;
   // 2) Formas modales (múltiplos pequeños)
   const nMost = Math.min(modal.nc, 12);
-  h += `<h4>Formas modales φ<sub>n</sub> (normalizadas con ΦᵀMΦ = I) – se muestran ${nMost} de ${modal.nc} modos considerados</h4><div class="grafgrid">`;
+  h += `<h4>Formas modales ϕ<sub>n</sub> (normalizadas con ΦᵀMΦ = I) – se muestran ${nMost} de ${modal.nc} modos considerados</h4><div class="grafgrid">`;
   for (let j = 0; j < nMost; j++){
     const ph = [0].concat(modal.Phi.map(f => f[j]));
     const amax = Math.max(...ph.map(Math.abs)) * 1.15;
-    h += graficoSVG({titulo:`Modo ${j+1} · T = ${fmt(modal.T[j],4)} s · M* = ${fmt(modal.pct[j],1)} %`, xlab:"φ [1/√t]", ylab:"Cota [m]",
+    h += graficoSVG({titulo:`Modo ${j+1} · T = ${fmt(modal.T[j],4)} s · M* = ${fmt(modal.pct[j],1)} %`, xlab:"ϕ [1/√t]", ylab:"Cota [m]",
       ancho:300, alto:300, nx:4, xmin:-amax, xmax:amax, ymin:0, ymax:cotas[N] * 1.05, leyenda:false,
       series:[{nombre:"", color:"#257de0", dash:"", marca:"circulo", pts:ph.map((x, i) => [x, cotas[i]]),
-               marcas:ph.slice(1).map((x, i) => [x, cotas[i+1], `Piso ${i+1}: φ = ${fmt(x,5)}`])}]});
+               marcas:ph.slice(1).map((x, i) => [x, cotas[i+1], `Piso ${i+1}: ϕ = ${fmt(x,5)}`])}]});
   }
   h += `</div>`;
   // 3) Perfiles de respuesta de diseño
@@ -1379,7 +1380,7 @@ function htmlGraficos(props, modal, esp){
   h += `<h4>Perfiles de respuesta de diseño (SRSS, escalados por Qmín/Q0 cuando corresponde)</h4>${leyComun}<div class="grafgrid">` +
     graficoSVG({titulo:"Desplazamiento lateral u", xlab:"u [cm]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, ymin:0, ymax:yTop, series:serU, leyenda:false}) +
     graficoSVG({titulo:"Deriva de entrepiso Δ/h", xlab:"Δ/h [–]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, xmax:maxRatio * 1.15, ymin:0, ymax:yTop, series:serD, leyenda:false,
-      refPoly: limites.map(l => ({pts:[[l, 0], [l, cotas[N]]], texto:"límite " + fmt(l,4)}))}) +
+      refPoly: limites.map(l => ({pts:[[l, 0], [l, cotas[N]]], texto:"límite " + fmtAuto(l)}))}) +
     graficoSVG({titulo:"Corte de piso V", xlab:"V [kN]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, ymin:0, ymax:yTop, series:serV, leyenda:false}) +
     `</div>`;
   return h;
@@ -1568,7 +1569,7 @@ function filasTrazabilidad(R){
     add(n, V.QminTxt, fmt(e.verif.Qmin,2) + " kN", V.citaQ);
     add(n, V.CmaxTxt + " · Qmáx = I·Cmáx·P", fmt(e.verif.Cmax,4) + " · " + fmt(e.verif.Qmax,2) + " kN", V.citaQ);
     add(n, "Escalamiento por corte", e.verif.caso === "bajo" ? "Qmín/Q0 = " + fmt(e.verif.fSol,4) + " (obligatorio)" : e.verif.caso === "sobre" ? "Qmáx/Q0 = " + fmt(e.verif.fOpc,4) + " (opcional, solo solicitaciones)" : "no corresponde (1.0)", V.citaQ);
-    add(n, "Límite de deriva", fmt(V.lim,4) + "·h", V.citaD, "centro de masas, espectro reducido, sin amplificar");
+    add(n, "Límite de deriva", fmtAuto(V.lim) + "·h", V.citaD, "centro de masas, espectro reducido, sin amplificar");
   }
   return F;
 }
@@ -1598,13 +1599,13 @@ function memoriaModo(R, e, j){
   const {props:p, modal:md} = R, N = p.N, s = e.suelo, m = e.modos[j], T = m.T;
   const phi = md.Phi.map(f => f[j]);
   let h = `<h4>Modo ${j+1} – ${e.nombre}</h4><ol class="memo">`;
-  h += `<li><b>Valor propio</b> (K φ = ω² M φ, Cholesky + Jacobi): ω${j+1}² = ${nf(md.w2[j],8)} rad²/s²<br>
+  h += `<li><b>Valor propio</b> (K ϕ = ω² M ϕ, Cholesky + Jacobi): ω${j+1}² = ${nf(md.w2[j],8)} rad²/s²<br>
    ω${j+1} = √${nf(md.w2[j],8)} = <b>${nf(md.w[j])} rad/s</b>;
    f${j+1} = ω/(2π) = ${nf(md.w[j])}/(2π) = <b>${nf(md.f[j])} Hz</b>;
    T${j+1} = 2π/ω = 2π/${nf(md.w[j])} = <b>${nf(T)} s</b></li>`;
-  h += `<li><b>Forma modal</b> φ${j+1} (piso 1 → ${N}) = [${phi.map(x => nf(x,5)).join("; ")}] 1/√t<br>
-   Normalización φᵀMφ = Σ mᵢ·φᵢ² = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x) + "²").join(" + ")} = <b>${nf(phi.reduce((a, x, i) => a + p.m[i] * x * x, 0), 8)}</b> ✓</li>`;
-  h += `<li><b>Factor de participación</b> Γ${j+1} = φᵀ M 1 = Σ mᵢ·φᵢ = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x)).join(" + ")} = <b>${nf(md.Gam[j])} t^½</b></li>`;
+  h += `<li><b>Forma modal</b> ϕ${j+1} (piso 1 → ${N}) = [${phi.map(x => nf(x,5)).join("; ")}] 1/√t<br>
+   Normalización ϕᵀMϕ = Σ mᵢ·ϕᵢ² = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x) + "²").join(" + ")} = <b>${nf(phi.reduce((a, x, i) => a + p.m[i] * x * x, 0), 8)}</b> ✓</li>`;
+  h += `<li><b>Factor de participación</b> Γ${j+1} = ϕᵀ M 1 = Σ mᵢ·ϕᵢ = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x)).join(" + ")} = <b>${nf(md.Gam[j])} t^½</b></li>`;
   h += `<li><b>Masa modal efectiva</b> M*${j+1} = Γ² = ${par(md.Gam[j])}² = <b>${nf(md.Mst[j])} t</b> → ${nf(md.Mst[j])} / ${nf(p.masaTotal)} = <b>${nf(md.pct[j],4)} %</b> de la masa total</li>`;
   h += `<li><b>Factor R*</b> (${e.D.citaRst}): T* = ${nf(e.Tstar)} s (modo ${md.iStar+1}), T0 = ${nf(s.T0)} s, R0 = ${e.R0}<br>
    R* = 1 + T*/(0.10·T0 + T*/R0) = 1 + ${nf(e.Tstar)}/(0.10·${nf(s.T0)} + ${nf(e.Tstar)}/${e.R0}) = <b>${nf(e.Rst)}</b></li>`;
@@ -1642,8 +1643,8 @@ function memoriaPiso(R, e, i){
   let h = `<h4>Piso ${i+1} – ${e.nombre}</h4><ol class="memo">`;
   h += `<li><b>Rigidez</b>: kᵢ = nᵢ·12·Ec·I/hᵢ³ = ${p.n[i]}·12·${nf(p.Ec)}·${nf(p.I)}/${nf(p.h[i])}³ = <b>${nf(p.k[i])} kN/m</b>
     <span class="small">(Ec = 4700·√${nf(p.fc)} = ${nf(p.Ec_MPa)} MPa = ${nf(p.Ec)} kN/m²; I = β·a⁴/12 = ${nf(p.beta)}·${nf(p.a)}⁴/12 = ${nf(p.I)} m⁴)</span></li>`;
-  h += `<li><b>Contribución de cada modo</b> (uᵢₙ = φᵢₙ·zₙ; Δᵢₙ = uᵢₙ − uᵢ₋₁,ₙ, solo informativo; Fᵢₙ = mᵢ·φᵢₙ·Γₙ·Saₙ·g; Vᵢₙ = Σ<sub>k≥i</sub> Fₖₙ):
-   <div class="tablewrap"><table><tr><th>Modo</th><th>φᵢₙ</th><th>zₙ [cm]</th><th>uᵢₙ [cm]</th><th>Δᵢₙ [cm]</th><th>Fᵢₙ [kN]</th><th>Vᵢₙ [kN]</th></tr>
+  h += `<li><b>Contribución de cada modo</b> (uᵢₙ = ϕᵢₙ·zₙ; Δᵢₙ = uᵢₙ − uᵢ₋₁,ₙ, solo informativo; Fᵢₙ = mᵢ·ϕᵢₙ·Γₙ·Saₙ·g; Vᵢₙ = Σ<sub>k≥i</sub> Fₖₙ):
+   <div class="tablewrap"><table><tr><th>Modo</th><th>ϕᵢₙ</th><th>zₙ [cm]</th><th>uᵢₙ [cm]</th><th>Δᵢₙ [cm]</th><th>Fᵢₙ [kN]</th><th>Vᵢₙ [kN]</th></tr>
    ${r.porModo.map(q => `<tr><td>${q.n}</td><td>${nf(md.Phi[i][q.n-1],5)}</td><td>${nf(q.z)}</td><td>${nf(q.u[i])}</td><td>${nf(q.d[i])}</td><td>${nf(q.F[i])}</td><td>${nf(q.V[i])}</td></tr>`).join("")}
    </table></div>
    Ejemplo modo 1: u = ${par(md.Phi[i][0])}·${par(r.porModo[0].z)} = ${nf(r.porModo[0].u[i])} cm;
@@ -1705,11 +1706,11 @@ function cargar(d){
   $("zona").value = d.zona; $("suelo").value = d.suelo; $("cat").value = d.cat;
   limpiarMensajes(); armarPisos();
 }
-const VACIO = {N:"", G:"", a:"", beta:"1.0", h:[], n:[], m:[],
+const VACIO = {N:"", G:"", a:"", beta:"1", h:[], n:[], m:[],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
 // Caso de 2 pisos iguales del enunciado, parte 2 a). Los valores los eligió el grupo.
-const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1.0",
-  h:["3.0","3.0"], n:["3","3"], m:["30","30"],
+const EJEMPLO2 = {N:"2", G:"G30", a:"40", beta:"1",
+  h:["3","3"], n:["3","3"], m:["30","30"],
   normas:["of96","ds117","n2026"], zona:"2", suelo:"b", cat:"II"};
 
 // Una fila por piso, con una casilla para h, n y m.
@@ -1958,9 +1959,9 @@ PRES.esquema = function(){
   const colW = aCm ? Math.max(4, Math.min(11, aCm / 7)) : 5;
   const rojo = "#b42318", tinta = "#1b2130", gris = "#5a6374", azul = "#1d4f91";
   const faltaH = pisos.some(p => !(p.h > 0));
-  const Htxt = (faltaH ? "≥ " : "") + fmt(pisos.reduce((s, p) => s + (p.h > 0 ? p.h : 0), 0), 2);
+  const Htxt = (faltaH ? "≥ " : "") + fmtDato(pisos.reduce((s, p) => s + (p.h > 0 ? p.h : 0), 0));
   const mTot = pisos.reduce((s, p) => s + (p.m > 0 ? p.m : 0), 0);
-  let s = `<div class="esqres"><span><b>${N}</b> piso${N === 1 ? "" : "s"}</span><span>Altura <b>${Htxt} m</b></span><span>Masa <b>${fmt(mTot, 1)} t</b></span>${aCm ? `<span>Columnas <b>${fmtAuto(aCm)} × ${fmtAuto(aCm)} cm</b></span>` : ""}</div>`;
+  let s = `<div class="esqres"><span><b>${N}</b> piso${N === 1 ? "" : "s"}</span><span>Altura <b>${Htxt} m</b></span><span>Masa <b>${fmtDato(mTot)} t</b></span>${aCm ? `<span>Columnas <b>${fmtAuto(aCm)} × ${fmtAuto(aCm)} cm</b></span>` : ""}</div>`;
   s += `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:0 auto" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12">`;
   // suelo empotrado
   s += `<line x1="${x0 - 14}" x2="${x0 + ancho + 14}" y1="${Y(0)}" y2="${Y(0)}" stroke="${tinta}" stroke-width="2"/>`;
@@ -2013,7 +2014,7 @@ PRES.resumen = function(){
   let h = `<section class="resclave" id="resumenClave" aria-label="Resumen de resultados">
     <div class="kpis">
       ${chip("T<sub>1</sub> (modo fundamental)", fmt(md.T[0], 4) + " s", "T* = " + fmt(md.Tstar, 4) + " s (modo " + (md.iStar + 1) + ")")}
-      ${chip("Peso sísmico P", fmt(p.P, 2) + " kN", "Σm = " + fmt(p.masaTotal, 2) + " t")}
+      ${chip("Peso sísmico P", fmtDato(p.P) + " kN", "Σm = " + fmtDato(p.masaTotal) + " t")}
       ${chip("Masa de los modos considerados", fmt(md.pctConsiderado, 2) + " %",
              md.nc + " de " + md.N + " modos · " + (masaOk ? "≥ 90 % ✓" : "<b>menor que 90 %</b>"), masaOk ? "" : "malo")}
     </div>
@@ -2032,7 +2033,7 @@ PRES.resumen = function(){
         <tr><td class="l">Qmín · Qmáx</td><td>${fmt(v.Qmin, 2)} · ${fmt(v.Qmax, 2)} kN</td></tr>
         <tr><td class="l">Corte basal</td><td class="l">${corte}</td></tr>
         <tr><td class="l">Δ/h máx de diseño</td><td><b>${fmt(v.ratio[v.iMax], 6)}</b> (piso ${v.iMax + 1})</td></tr>
-        <tr><td class="l">Límite</td><td>${fmt(lim, 4)}</td></tr>
+        <tr><td class="l">Límite</td><td>${fmtAuto(lim)}</td></tr>
       </table>
     </div>`;
   }
