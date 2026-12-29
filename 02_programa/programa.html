@@ -258,7 +258,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 01:00</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 01:15</b></p>
   </div>
 </header>
 
@@ -1352,7 +1352,7 @@ function ticksBonitos(min, max, n){
   const t = []; for (let v = Math.ceil(min / paso - 1e-9) * paso; v <= max + paso * 1e-9; v += paso) t.push(Math.abs(v) < paso * 1e-9 ? 0 : v);
   return {t, paso};
 }
-function decTick(paso){ return Math.max(0, -Math.floor(Math.log10(paso) + 1e-9)) + (String(paso).includes("25") ? 1 : 0); }
+function decTick(paso){ let d = 0; while (d < 8 && Math.abs(paso * 10 ** d - Math.round(paso * 10 ** d)) > 1e-6 * paso * 10 ** d) d++; return d; }   // decimales necesarios para escribir el paso sin redondear
 function marcaSVG(tipo, x, y, color){
   const r = 4.5, ring = `stroke="#fff" stroke-width="2"`;
   if (tipo === "cuadrado") return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="1.5" fill="${color}" ${ring}/>`;
@@ -1380,7 +1380,7 @@ function graficoSVG(o){
   if (o.ymax === undefined) ymax = Math.ceil(ymax / ty.paso - 1e-9) * ty.paso;
   if (o.xmin === undefined) xmin = Math.floor(xmin / tx.paso + 1e-9) * tx.paso;
   if (o.ymin === undefined) ymin = Math.floor(ymin / ty.paso + 1e-9) * ty.paso;
-  tx.t = ticksBonitos(xmin, xmax, o.nx || 6).t; ty.t = ticksBonitos(ymin, ymax, o.ny || 6).t;
+  Object.assign(tx, ticksBonitos(xmin, xmax, o.nx || 6)); Object.assign(ty, ticksBonitos(ymin, ymax, o.ny || 6));
   const X = x => m.l + (x - xmin) / (xmax - xmin) * pw, Y = y => m.t + ph - (y - ymin) / (ymax - ymin) * ph;
   const dx = decTick(tx.paso), dy = decTick(ty.paso);
   let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" role="img" aria-label="${esc(o.titulo || "")}" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12">`;
@@ -1408,8 +1408,8 @@ function graficoSVG(o){
   (o.refPoly || []).forEach(r => {
     s += `<polyline fill="none" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 3" points="${r.pts.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
     if (r.texto){   // rótulo a la izquierda de la línea; si no cabe (deriva >> límite), a la derecha, con halo blanco
-      const p = r.pts[0], xl = X(p[0]), derecha = xl - 5 - r.texto.length * 6.4 < m.l + 2;
-      s += `<text x="${derecha ? xl + 5 : xl - 5}" y="${Y(p[1])-6}" text-anchor="${derecha ? "start" : "end"}" fill="#b42318" font-size="11.5" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(r.texto)}</text>`; }
+      const p = r.pts[r.pts.length - 1], xl = X(p[0]), derecha = xl - 5 - r.texto.length * 6.4 < m.l + 2;
+      s += `<text x="${derecha ? xl + 5 : xl - 5}" y="${m.t + 6}" text-anchor="${derecha ? "start" : "end"}" fill="#b42318" font-size="11.5" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(r.texto)}</text>`; }
 
   });
   const hits = [];
@@ -1478,12 +1478,12 @@ function htmlGraficos(props, modal, esp){
     marcas: e.modos.filter(md => md.n <= modal.nc).map(md => [md.T, md.Sa, `Modo ${md.n}: T = ${fmt(md.T,4)} s; Sa = ${fmt(md.Sa,5)} g`])
   }));
   h += `<div class="grafgrid1">` + graficoSVG({titulo:"Espectros de diseño Sa(T) (reducidos por R*) con los períodos Tn marcados",
-    xlab:"Período T [s]", ylab:"Sa [g]", ancho:760, alto:380, series:serSa, leyendaSiempre:true, xmin:0, xmax:Tmax, ymin:0,
+    xlab:"Período T [s]", ylab:"Sa [g]", ancho:760, alto:380, series:serSa, leyendaSiempre:true, xmin:0, xmax:Tmax, ymin:0, ymax:1.12 * Math.max(...serSa.flatMap(x => x.pts.concat(x.marcas)).map(q => q[1])),
     refV: modal.T.slice(0, modal.nc).map((T, j) => ({x:T, texto:"T" + (j + 1)}))}) + `</div>`;
-  h += `<p class="small">Las líneas verticales punteadas son los períodos de los modos considerados; se rotulan los que tienen espacio (los demás se identifican pasando el mouse sobre las marcas).</p>`;
+  h += `<p class="small">Las líneas verticales punteadas marcan los períodos de los modos considerados: ${modal.T.slice(0, modal.nc).map((T, j) => `T<sub>${j+1}</sub> = ${fmt(T,4)} s`).join(" · ")}.</p>`;
   // 2) Formas modales (múltiplos pequeños)
-  const nMost = Math.min(modal.nc, 12);
-  h += `<h4>Formas modales ϕ<sub>n</sub> (normalizadas con ΦᵀMΦ = I) – se muestran ${nMost} de ${modal.nc} modos considerados</h4><div class="grafgrid">`;
+  const nMost = modal.nc;
+  h += `<h4>Formas modales ϕ<sub>n</sub> (normalizadas con ΦᵀMΦ = I)</h4><div class="grafgrid">`;
   for (let j = 0; j < nMost; j++){
     const ph = [0].concat(modal.Phi.map(f => f[j]));
     const amax = Math.max(...ph.map(Math.abs)) * 1.15;
@@ -1508,9 +1508,10 @@ function htmlGraficos(props, modal, esp){
   const yTop = cotas[N] * 1.05;
   const leyComun = esp.length >= 1 ? `<div class="leyenda" style="margin-left:0">${esp.map(e => { const st = ESTILO_NORMA[e.clave];
       return `<span><svg width="34" height="12"><line x1="1" x2="33" y1="6" y2="6" stroke="${st.color}" stroke-width="2" stroke-dasharray="${st.dash}"/>${marcaSVG(st.marca,17,6,st.color)}</svg>${esc(e.nombre)}</span>`; }).join("")}</div>` : "";
-  h += `<h4>Perfiles de respuesta de diseño (SRSS, escalados por Qmín/Q0 cuando corresponde)</h4>${leyComun}<div class="grafgrid">` +
+  h += `<h4>Perfiles de desplazamiento, deriva y corte (SRSS)</h4>
+  <p class="small">Valores amplificados por Qmín/Q0 si Q0 &lt; Qmín; el corte no incluye la reducción opcional por Qmáx. Si dos normas dan lo mismo, sus líneas quedan una sobre otra.</p>${leyComun}<div class="grafgrid">` +
     graficoSVG({titulo:"Desplazamiento lateral u", xlab:"u [cm]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, ymin:0, ymax:yTop, series:serU, leyenda:false}) +
-    graficoSVG({titulo:"Deriva de entrepiso Δ/h", xlab:"Δ/h [–]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, xmax:maxRatio * 1.15, ymin:0, ymax:yTop, series:serD, leyenda:false,
+    graficoSVG({titulo:"Deriva de entrepiso Δ/h", xlab:"Δ/h [–]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, xmax:maxRatio * 1.15, ymin:0, ymax:cotas[N] * 1.1, series:serD, leyenda:false,
       refPoly: limites.map(l => ({pts:[[l, 0], [l, cotas[N]]], texto:"límite " + fmtAuto(l)}))}) +
     graficoSVG({titulo:"Corte de piso V", xlab:"V [kN]", ylab:"Cota [m]", ancho:360, alto:400, nx:4, xmin:0, ymin:0, ymax:yTop, series:serV, leyenda:false}) +
     `</div>`;
