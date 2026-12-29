@@ -135,6 +135,7 @@
   .comprob{display:flex;flex-wrap:wrap;gap:6px 36px} .comprob > div{max-width:100%;min-width:0} .comprob p{margin:6px 0}
   .tramos{display:inline-grid;grid-template-columns:auto auto;gap:1px 10px;font-size:15px}
   .formulas{margin:0 0 12px}
+  .pormodo{display:flex;flex-wrap:wrap;gap:0 28px} .pormodo > div{max-width:100%} .pormodo th{white-space:nowrap}
   .rotulo{margin:12px 0 2px;font-weight:600}
   .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
   .raiz{border-top:1px solid currentColor;padding:1px 2px 0}
@@ -256,7 +257,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:15</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:25</b></p>
   </div>
 </header>
 
@@ -1098,7 +1099,7 @@ function htmlFormulasRespuesta(){
   const srss = x => `√<span class="raiz">Σ ${x}<sup>2</sup></span>`;
   const filas = [
     ["Amplitud del modo", "z<sub>n</sub> = Γ<sub>n</sub> S<sub>d,n</sub>", "–", "Γ<sub>n</sub> viene de b) y S<sub>d,n</sub> de c)"],
-    ["Desplazamiento del piso i", "u<sub>i,n</sub> = ϕ<sub>i,n</sub> z<sub>n</sub>", "u<sub>i</sub> = " + srss("u<sub>i,n</sub>"), "«u techo» es el del último piso"],
+    ["Desplazamiento del piso i", "u<sub>i,n</sub> = ϕ<sub>i,n</sub> z<sub>n</sub>", "u<sub>i</sub> = " + srss("u<sub>i,n</sub>"), "se calcula en cada piso y en cada modo; después se combina"],
     ["Deriva del piso i", "–", "Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|", "con los u ya combinados; u<sub>0</sub> = 0 en la base"],
     ["Fuerza lateral del piso i", "F<sub>i,n</sub> = m<sub>i</sub> ϕ<sub>i,n</sub> Γ<sub>n</sub> S<sub>a,n</sub> g", "F<sub>i</sub> = " + srss("F<sub>i,n</sub>"), "S<sub>a,n</sub> viene de c)"],
     ["Corte del piso i", "V<sub>i,n</sub> = F<sub>i,n</sub> + … + F<sub>N,n</sub>", "V<sub>i</sub> = " + srss("V<sub>i,n</sub>"), "suma de las fuerzas desde el piso i hasta el techo"],
@@ -1112,6 +1113,14 @@ function htmlFormulasRespuesta(){
   </table></div>
   <p class="small">Γ<sub>n</sub> puede ser negativo: su signo depende de cómo se orienta la forma modal (aquí, positiva en el techo). El producto Γ<sub>n</sub> ϕ<sub>i,n</sub> no cambia, así que los resultados tampoco.</p></details>`;
 }
+// Valores de cada piso (filas) en cada modo (columnas) y su combinación SRSS. Solo muestra lo que ya calculó respuesta().
+function tablaPorModo(titulo, porModo, sel, comb, dec){
+  let t = `<div><p class="small rotulo">${titulo}</p><div class="tablewrap"><table>
+   <tr><th>Piso</th>${porModo.map(m => `<th>Modo ${m.n}</th>`).join("")}<th>SRSS</th></tr>`;
+  for (let i = comb.length - 1; i >= 0; i--)
+    t += `<tr><td>${i+1}</td>${porModo.map(m => `<td>${fmt(sel(m)[i],dec)}</td>`).join("")}<td><b>${fmt(comb[i],dec)}</b></td></tr>`;
+  return t + "</table></div></div>";
+}
 function htmlRespuesta(props, modal, esp){
   const N = props.N;
   let h = `<h3 class="sec">d) Respuesta combinada (SRSS)</h3>
@@ -1123,10 +1132,15 @@ function htmlRespuesta(props, modal, esp){
     h += `<h4>${e.nombre}</h4>
     <p class="small rotulo">Respuesta de cada modo</p>
     <div class="tablewrap"><table>
-     <tr><th>Modo</th><th>Γ<sub>n</sub></th><th>Sd<sub>n</sub> [cm]</th><th>z<sub>n</sub> = Γ·Sd [cm]</th><th>u techo<sub>n</sub> [cm]</th><th>Q0<sub>n</sub> [kN]</th><th>M*<sub>n</sub>·Sa<sub>n</sub>·g [kN]</th><th>M0<sub>n</sub> [kN·m]</th></tr>
-     ${r.porModo.map(m => `<tr><td>${m.n}</td><td>${fmt(m.Gam,4)}</td><td>${fmt(m.Sd,4)}</td><td>${fmt(m.z,4)}</td><td>${fmt(m.u[N-1],4)}</td><td>${fmt(m.Q0,2)}</td><td>${fmt(m.Q0chk,2)}</td><td>${fmt(m.M0,2)}</td></tr>`).join("")}
+     <tr><th>Modo</th><th>Γ<sub>n</sub></th><th>Sd<sub>n</sub> [cm]</th><th>z<sub>n</sub> = Γ·Sd [cm]</th><th>Q0<sub>n</sub> [kN]</th><th>M*<sub>n</sub>·Sa<sub>n</sub>·g [kN]</th><th>M0<sub>n</sub> [kN·m]</th></tr>
+     ${r.porModo.map(m => `<tr><td>${m.n}</td><td>${fmt(m.Gam,4)}</td><td>${fmt(m.Sd,4)}</td><td>${fmt(m.z,4)}</td><td>${fmt(m.Q0,2)}</td><td>${fmt(m.Q0chk,2)}</td><td>${fmt(m.M0,2)}</td></tr>`).join("")}
     </table></div>
     <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${fmtErr(r.errQ0)} ${okBadge(r.errQ0 < TOL)}</p>
+    <div class="pormodo">
+     ${tablaPorModo("Desplazamiento de cada piso u<sub>i,n</sub> = ϕ<sub>i,n</sub>·z<sub>n</sub> [cm]", r.porModo, m => m.u, r.u, 4)}
+     ${tablaPorModo("Fuerza de cada piso F<sub>i,n</sub> = m<sub>i</sub>·ϕ<sub>i,n</sub>·Γ<sub>n</sub>·Sa<sub>n</sub>·g [kN]", r.porModo, m => m.F, r.F, 2)}
+     ${tablaPorModo("Corte de cada piso V<sub>i,n</sub> = suma de F desde el techo [kN]", r.porModo, m => m.V, r.V, 2)}
+    </div>
     <p class="small rotulo">Respuesta combinada por piso (SRSS)</p>
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>Cota [m]</th><th>h [m]</th><th>u [cm]</th><th>Δ [cm]</th><th>Δ/h [–]</th><th>F [kN]</th><th>V [kN]</th></tr>`;
