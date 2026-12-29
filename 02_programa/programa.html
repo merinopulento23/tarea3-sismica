@@ -254,7 +254,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:20</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:30</b></p>
   </div>
 </header>
 
@@ -887,8 +887,7 @@ const DATOS_NORMA = {
     citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.1)",
     citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10 (fila 6.1)",
     citaSa: "NCh433 Of.96 mod.2009, 6.3.5.1 ec. 8 y 6.3.5.2 ec. 9 (fila 4.1): Sa = I·A0·α/R* (sin S)",
-    citaSd: "Of.96 mod.2009 no define Sd (fila 7.1). Se usa Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)",
-    tieneSde: false
+    citaSd: "Of.96 mod.2009 no define Sd (fila 7.1). Se usa Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)"
   },
   ds117: {
     nombre: "D.S. N°117",
@@ -907,8 +906,7 @@ const DATOS_NORMA = {
     citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.2)",
     citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10, con T0 de la tabla del D.S. 117 Art. 14 (fila 6.2)",
     citaSa: "D.S. 117, Art. 12 ec. 9, Art. 13 (figura) y Art. 14 (fila 4.2): Sa = Sae/(R*/I); primer tramo lineal de A0 a αAA (decisión A6)",
-    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7). Sde elástico (Art. 4 y 9, fila 7.2) solo informativo",
-    tieneSde: true
+    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)"
   },
   n2026: {
     nombre: "NCh433:2026",
@@ -927,8 +925,7 @@ const DATOS_NORMA = {
     citaR: "NCh433:2026, 5.7.1, Tabla 5, «Marcos especiales de hormigón vaciado en sitio», fila a) (fila 5.3)",
     citaRst: "NCh433:2026, 6.3.4.3, ec. 10 (fila 6.3)",
     citaSa: "NCh433:2026, 6.3.4.1 ec. 8 y 6.3.4.2 ec. 9 (fila 4.3): Sa = I·S·A0·α/R* (con S)",
-    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7). Sde elástico con Cd* (6.3.4.4 ec. 11, Tabla 10; filas 7.3 y 3.4) solo informativo",
-    tieneSde: true
+    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)"
   }
 };
 
@@ -949,20 +946,8 @@ function tramoDS117(T, s){
   if (T <= s.Td) return "Tc–Td (2π·αVV/T^p)";
   return "T > Td (4π²·αDD/T²)";
 }
-// Cd* de NCh433:2026, Tabla 10 (fila 3.4). Devuelve null si Tn > 5 s (no definido).
-function cdStar2026(T, suelo){
-  const T2 = T * T;
-  switch (suelo){
-    case "A": if (T <= 0.23) return 1.0; if (T <= 2.52) return -0.055*T2 + 0.36*T + 0.92; if (T <= 5.00) return 0.08*T2 - 0.9*T + 3.24; return null;
-    case "B": if (T <= 0.47) return 1.0; if (T <= 2.02) return 0.95*T + 0.55; if (T <= 5.00) return 0.065*T2 - 0.75*T + 3.72; return null;
-    case "C": if (T <= 0.65) return 1.0; if (T <= 2.02) return 0.57*T + 0.63; if (T <= 5.00) return 0.055*T2 - 0.63*T + 2.83; return null;
-    case "D": if (T <= 0.90) return 1.0; if (T <= 1.75) return 1.1*T; if (T <= 5.00) return 1.93; return null;
-  }
-  return null;
-}
-
 // Construye el espectro de una norma para los datos dados. Devuelve un objeto con
-// parámetros y funciones Sa_g(T), Sd_cm(T), forma(T), Sde_cm(T).
+// parámetros y funciones Sa_g(T), Sd_cm(T), forma(T).
 function espectroNorma(clave, datos, Tstar){
   const D = DATOS_NORMA[clave];
   const tipoSuelo = SUELO_CASO[clave][datos.suelo];
@@ -979,19 +964,15 @@ function espectroNorma(clave, datos, Tstar){
     e.forma  = T => saeDS117(T, s, A0 * G_CM);            // Sae [cm/s²]
     e.formaNombre = "Sae [cm/s²]";
     e.Sa_g   = T => e.forma(T) * I / Rst / G_CM;          // Sa = Sae/(R*/I)
-    e.Sde_cm = T => k(T) * e.forma(T);                    // elástico
     e.tramo  = T => tramoDS117(T, s);
   } else if (clave === "of96"){
     e.forma  = T => alfaNCh(T, s0.T0, s0.p);
     e.formaNombre = "α [–]";
     e.Sa_g   = T => I * A0 * e.forma(T) / Rst;
-    e.Sde_cm = null;
   } else {
     e.forma  = T => alfaNCh(T, s0.T0, s0.p);
     e.formaNombre = "α [–]";
     e.Sa_g   = T => I * s0.S * A0 * e.forma(T) / Rst;
-    e.Cd     = T => cdStar2026(T, tipoSuelo);
-    e.Sde_cm = T => { const c = e.Cd(T); return c === null ? null : k(T) * e.forma(T) * A0 * G_CM * c; };
   }
   e.Sd_cm = T => e.Sa_g(T) * G_CM * k(T);                 // decisión A7
   return e;
@@ -1002,7 +983,7 @@ function espectros(datos, modal){
     const e = espectroNorma(cl, datos, modal.Tstar);
     e.modos = modal.T.map((T, j) => ({
       n: j + 1, T, forma: e.forma(T), Sa: e.Sa_g(T), Sd: e.Sd_cm(T),
-      Sde: e.Sde_cm ? e.Sde_cm(T) : null, Cd: e.Cd ? e.Cd(T) : null,
+
       tramo: e.tramo ? e.tramo(T) : null
     }));
     return e;
@@ -1015,16 +996,16 @@ function htmlFormulasNormas(esp){
   const rst = `1 + ${frac("T*", "0.10 T<sub>0</sub> + T*/R<sub>0</sub>")}`, t2 = frac("T<sub>n</sub><sup>2</sup>", "4π<sup>2</sup>");
   const sd = `S<sub>d</sub> = ${t2} · S<sub>a</sub> · g`, qmx = "0.35 I S A<sub>0</sub> P / g";
   const F = {
-    of96:  {forma:alfa, sa:`${frac("I A<sub>0</sub> α", "R*")}`, rst, sd, sde:"no lo define", qmin:"I A<sub>0</sub> P / (6g)", qmx},
+    of96:  {forma:alfa, sa:`${frac("I A<sub>0</sub> α", "R*")}`, rst, sd, qmin:"I A<sub>0</sub> P / (6g)", qmx},
     ds117: {forma:`<span class="tramos"><span>T<sub>a</sub> a T<sub>b</sub>:</span><span>recta de A<sub>0</sub> a α<sub>AA</sub></span>
               <span>T<sub>b</sub> a T<sub>c</sub>:</span><span>α<sub>AA</sub></span>
               <span>T<sub>c</sub> a T<sub>d</sub>:</span><span>2π α<sub>VV</sub> / T<sub>n</sub><sup>p</sup></span>
               <span>&gt; T<sub>d</sub>:</span><span>4π<sup>2</sup> α<sub>DD</sub> / T<sub>n</sub><sup>2</sup></span></span>`,
-            sa:`${frac("I S<sub>ae</sub>", "R*")}`, rst, sd, sde:`${t2} · S<sub>ae</sub>`, qmin:"I A<sub>0</sub> P / (6g)", qmx},
-    n2026: {forma:alfa, sa:`${frac('I S A<sub>0</sub> α', "R*")}`, rst, sd, sde:`${t2} · α A<sub>0</sub> C<sub>d</sub>*`, qmin:'I S A<sub>0</sub> P / (6g)', qmx}
+            sa:`${frac("I S<sub>ae</sub>", "R*")}`, rst, sd, qmin:"I A<sub>0</sub> P / (6g)", qmx},
+    n2026: {forma:alfa, sa:`${frac('I S A<sub>0</sub> α', "R*")}`, rst, sd, qmin:'I S A<sub>0</sub> P / (6g)', qmx}
   };
   const filas = [["Forma espectral", "forma"], ["Aceleración de diseño S<sub>a</sub>", "sa"], ["Factor R*", "rst"],
-    ["Desplazamiento espectral (se usa)", "sd"], ["S<sub>de</sub> elástico (informativo)", "sde"], ["Corte mínimo Q<sub>mín</sub>", "qmin"], ["Corte máximo Q<sub>máx</sub>", "qmx"]];
+    ["Desplazamiento espectral S<sub>d</sub>", "sd"], ["Corte mínimo Q<sub>mín</sub>", "qmin"], ["Corte máximo Q<sub>máx</sub>", "qmx"]];
   return `<details class="formulas"><summary>Ver fórmulas${esp.length > 1 ? " y comparar las normas elegidas" : ""}</summary>
   <div class="tablewrap"><table><tr><th class="l"></th>${esp.map(e => `<th class="l">${e.nombre}</th>`).join("")}</tr>
   ${filas.map(([t, k]) => `<tr><td class="l">${t}</td>${esp.map(e => `<td class="l fx">${F[e.clave][k]}</td>`).join("")}</tr>`).join("")}
@@ -1034,8 +1015,7 @@ function htmlFormulasNormas(esp){
 function htmlEspectros(esp, modal){
   let h = `<h3 class="sec">c) Parámetros espectrales por norma</h3>
   <p class="small">R* se calcula con T* = ${fmt(modal.Tstar,4)} s (modo ${modal.iStar+1}).
-  El desplazamiento espectral usado en la respuesta es Sd = Sa·g·Tn²/(4π²) con el Sa <b>reducido</b> por R* (decisión A7 del grupo); g = 981 cm/s².
-  El Sde elástico del D.S. 117 y de NCh433:2026 se muestra solo como información.</p>`;
+  El desplazamiento espectral usado en la respuesta es Sd = Sa·g·Tn²/(4π²) con el Sa <b>reducido</b> por R* (decisión A7 del grupo); g = 981 cm/s².</p>`;
   h += htmlFormulasNormas(esp);
   for (const e of esp){
     const s = e.suelo, D = e.D;
@@ -1056,14 +1036,12 @@ function htmlEspectros(esp, modal){
      <tr><td class="l">Espectro</td><td colspan="2" class="l small">${D.citaSa}. ${D.citaSd}.</td></tr>
     </table></div>
     <div class="tablewrap" style="margin-top:8px"><table>
-     <tr><th>Modo</th><th>T<sub>n</sub> [s]</th>${e.clave==="ds117" ? "<th>Tramo</th>" : ""}<th>${e.formaNombre}</th><th>Sa(T<sub>n</sub>) [g]</th><th>Sd(T<sub>n</sub>) [cm]<br><span class="small">reducido, se usa</span></th>
-     ${e.clave==="n2026" ? "<th>Cd* [–]</th>" : ""}${e.D.tieneSde ? '<th>Sde(T<sub>n</sub>) [cm]<br><span class="small">elástico, informativo</span></th>' : ""}</tr>`;
+     <tr><th>Modo</th><th>T<sub>n</sub> [s]</th>${e.clave==="ds117" ? "<th>Tramo</th>" : ""}<th>${e.formaNombre}</th><th>Sa(T<sub>n</sub>) [g]</th><th>Sd(T<sub>n</sub>) [cm]<br><span class="small">reducido por R*</span></th>
+     </tr>`;
     for (const m of e.modos){
       const fuera = m.n > modal.nc ? ' style="color:var(--muted)"' : "";
       h += `<tr${fuera}><td>${m.n}${m.n > modal.nc ? " (no considerado)" : ""}</td><td>${fmt(m.T,4)}</td>${e.clave==="ds117" ? `<td class="l small">${m.tramo}</td>` : ""}
-        <td>${e.clave==="ds117" ? fmt(m.forma,2) : fmt(m.forma,4)}</td><td>${fmt(m.Sa,5)}</td><td>${fmt(m.Sd,4)}</td>
-        ${e.clave==="n2026" ? `<td>${m.Cd === null ? "no def. (T > 5 s)" : fmt(m.Cd,4)}</td>` : ""}
-        ${e.D.tieneSde ? `<td>${m.Sde === null ? "–" : fmt(m.Sde,4)}</td>` : ""}</tr>`;
+        <td>${e.clave==="ds117" ? fmt(m.forma,2) : fmt(m.forma,4)}</td><td>${fmt(m.Sa,5)}</td><td>${fmt(m.Sd,4)}</td></tr>`;
     }
     h += "</table></div>";
   }
@@ -1485,8 +1463,8 @@ function tablasExportables(R){
   });
   T.push({id:"espectro_parametros", titulo:"Parámetros espectrales por norma", enc:["Norma", "Parámetro", "Valor", "Unidad", "Fuente"], filas:filasPar});
   T.push({id:"espectro_modos", titulo:"Valores espectrales por modo",
-    enc:["Norma", "Modo", "T [s]", "Forma espectral (alfa [-] o Sae [cm/s2])", "Sa [g]", "Sd reducido [cm]", "Cd* [-]", "Sde elástico [cm]", "Considerado"],
-    filas:esp.flatMap(e => e.modos.map(m => [e.nombre, m.n, m.T, m.forma, m.Sa, m.Sd, m.Cd ?? "", m.Sde ?? "", m.n <= md.nc ? "sí" : "no"]))});
+    enc:["Norma", "Modo", "T [s]", "Forma espectral (alfa [-] o Sae [cm/s2])", "Sa [g]", "Sd reducido [cm]", "Considerado"],
+    filas:esp.flatMap(e => e.modos.map(m => [e.nombre, m.n, m.T, m.forma, m.Sa, m.Sd, m.n <= md.nc ? "sí" : "no"]))});
   T.push({id:"respuesta_por_modo", titulo:"Respuesta por modo (antes de combinar)",
     enc:["Norma", "Modo", "Gamma [t^0.5]", "Sd [cm]", "z = Gamma*Sd [cm]", "u techo [cm]", "Q0n [kN]", "M*n*San*g [kN]", "M0n [kN*m]"],
     filas:esp.flatMap(e => e.resp.porModo.map(m => [e.nombre, m.n, m.Gam, m.Sd, m.z, m.u[N - 1], m.Q0, m.Q0chk, m.M0]))});
@@ -1607,7 +1585,6 @@ function filasTrazabilidad(R){
     add(n, "R* = 1 + T*/(0.10·T0 + T*/R0)", fmt(e.Rst,4) + " (T* = " + fmt(e.Tstar,4) + " s)", D.citaRst);
     add(n, "Espectro de diseño Sa", e.clave === "of96" ? "I·A0·α/R*" : e.clave === "n2026" ? "I·S·A0·α/R*" : "Sae·I/R*", D.citaSa);
     add(n, "Desplazamiento espectral", "Sd = Sa·g·Tn²/(4π²)", D.citaSd);
-    if (e.clave === "n2026") add(n, "Cd*", "Tabla 10, suelo " + e.tipoSuelo, "NCh433:2026, Tabla 10 (fila 3.4)", "solo para Sde informativo");
     add(n, "Masa mínima de los modos", "≥ 90 % (se usan " + md.nc + " modos: " + fmt(md.pctConsiderado,2) + " %)", C.modos);
     add(n, "Combinación modal", "SRSS (programa) · CQC (norma)", C.comb, "SRSS por decisión A1 y enunciado 1.3 d)");
     add(n, V.QminTxt, fmt(e.verif.Qmin,2) + " kN", V.citaQ);
@@ -1672,8 +1649,6 @@ function memoriaModo(R, e, j){
       : `<li><b>Aceleración espectral de diseño</b>: Sa = I·S·A0·α/R* = ${nf(e.I)}·${nf(s.S)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`;
   }
   h += `<li><b>Desplazamiento espectral</b> (decisión A7): Sd = Sa·g·T²/(4π²) = ${nf(m.Sa)}·981·${nf(T)}²/(4π²) = <b>${nf(m.Sd)} cm</b></li>`;
-  if (m.Sde !== null && m.Sde !== undefined)
-    h += `<li class="small">Informativo: Sde elástico = ${e.clave === "ds117" ? `T²/(4π²)·Sae = ${nf(T)}²/(4π²)·${nf(m.forma)}` : `T²/(4π²)·α·A0·Cd* = ${nf(T)}²/(4π²)·${nf(m.forma)}·${nf(e.A0 * G_CM)}·${nf(m.Cd)}`} = ${nf(m.Sde)} cm (no se usa en la respuesta)</li>`;
   if (j < md.nc){
     const r = e.resp.porModo[j];
     h += `<li><b>Coordenada modal máxima</b>: z${j+1} = Γ·Sd = ${par(md.Gam[j])}·${nf(m.Sd)} = <b>${nf(r.z)} cm</b></li>`;

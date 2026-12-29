@@ -18,7 +18,7 @@ Comparar cada número del código con el documento y, si se quiere, con el PDF.
 - [ ] Parámetros de suelo de Of.96: S, T0, T', n y p (fila 3.1).
 - [ ] Parámetros de suelo del D.S. 117: S, T0, T', n, Ta, Tb, Tc, Td, αAA, αVV, αDD y p (fila 3.2).
 - [ ] Parámetros de suelo de 2026 para A, B, C y D (fila 3.3).
-- [ ] Cd* de 2026, las 4 expresiones por suelo (fila 3.4). Hoy solo es informativo.
+- [ ] ~~Cd* de 2026 (fila 3.4)~~: el programa ya no lo usa (28-12-2026).
 - [ ] R = 7 y R0 = 11 en las tres normas (filas 5.1 a 5.3).
 - [ ] Qmín: Of.96 y D.S. 117 sin S; 2026 con S (filas 8.1 a 8.3).
 - [ ] Cmáx = 0,35·S·A0 para R = 7 (filas 8.1 a 8.3).
@@ -28,7 +28,7 @@ Comparar cada número del código con el documento y, si se quiere, con el PDF.
 
 - [ ] **A1:** se combina por SRSS aunque la norma exige CQC. Mencionarlo en el informe.
 - [ ] **A6:** primer tramo del espectro del D.S. 117, recta desde A0 en T = Ta hasta αAA en T = Tb (lectura de la figura).
-- [ ] **A7:** Sd = Sa·g·Tn²/(4π²) con el Sa **reducido** por R*. El Sde elástico solo se muestra como información.
+- [ ] **A7:** Sd = Sa·g·Tn²/(4π²) con el Sa **reducido** por R*. El Sde elástico ya no se muestra (28-12-2026).
 - [ ] **R\* del D.S. 117:** fórmula de la mod.2009, con T0 de la tabla del D.S. 117 y R0 = 11.
 - [ ] **Equivalencia de suelos:** los casos c y d usan suelo III en Of.96 y en el D.S. 117 (enunciado 1.2).
 - [ ] **g:** g = 9,81 m/s² para P = Σm·g y g = 981 cm/s² para el espectro. Aprobado por el grupo el 13-12.

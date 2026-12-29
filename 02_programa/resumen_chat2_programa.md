@@ -38,7 +38,7 @@ Nota: el nombre del archivo es `programa.html`, tal como se pidió en el chat; e
 |---|---|
 | a) Propiedades | f'c, Ec, I, kᵢ, M, K, masa total, P |
 | b) Análisis modal | ω, f, T, Γ, M*, % y % acumulado, T*, modos mínimos para 90 %, Φ, comprobaciones ΦᵀMΦ = I, ΦᵀKΦ = Ω, ΣM* = Σm |
-| c) Parámetros espectrales | Por norma: zona, A0, Z, suelo, S, T0, T', n, p, I, R, R0, T*, R*; por modo: α o Sae, Sa [g], Sd [cm], Sde informativo |
+| c) Parámetros espectrales | Por norma: zona, A0, Z, suelo, S, T0, T', n, p, I, R, R0, T*, R*; por modo: α o Sae, Sa [g], Sd [cm] |
 | d) Respuesta SRSS | Por modo y por piso: u, Δ, Δ/h, F, V; Q0, Q0/P, M0; ABSSUM de Q0 y techo |
 | e) Verificaciones | Qmín/Qmáx con cláusula, factor de escalamiento, deriva de diseño contra el límite, CUMPLE / NO CUMPLE |
 | f) Gráficos | Espectros con Tn marcados, formas modales, perfiles de u, Δ/h y V |
@@ -76,7 +76,7 @@ Al final se repitieron todas las pruebas de las etapas 2 a 7 con el programa com
 ### Tomados de `parametros_normativos.md` (decisiones del grupo del Chat 1)
 - **A1:** combinación SRSS (la norma exige CQC; se dice en el programa y debe decirse en el informe).
 - **A6:** primer tramo del espectro del D.S. 117 recto, de A0 en Ta a αAA en Tb.
-- **A7:** Sd = Sa·g·Tn²/(4π²) con el Sa reducido por R*; el Sde elástico solo es informativo.
+- **A7:** Sd = Sa·g·Tn²/(4π²) con el Sa reducido por R*. El Sde elástico ya no se muestra (28-12-2026).
 - Categorías I–IV con los I de la mod.2009 para Of.96 (fila 2.1).
 - D.S. 117 con I, R, R0, R*, Qmín/Qmáx y deriva de la mod.2009 (supletoria).
 
@@ -92,7 +92,7 @@ Al final se repitieron todas las pruebas de las etapas 2 a 7 con el programa com
 9. La deriva se verifica con el desplazamiento de diseño: espectro reducido, centro de masas, sin amplificar, escalado por Qmín si corresponde (filas 9.1–9.3).
 10. Los gráficos de perfiles muestran valores de diseño (escalados).
 11. Formato CSV por defecto: «;» y coma decimal, UTF-8 con BOM.
-12. Cd* no está definido para Tn > 5 s (Tabla 10); solo afecta al Sde informativo.
+12. Cd* de NCh433:2026 (Tabla 10) no se usa: solo sirve para el Sde elástico, que ya no se muestra.
 
 ## 6. Valores de referencia (para comparar en la revisión)
 
