@@ -133,7 +133,6 @@
   .selmodos{background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
   .selmodos label{font-weight:600} .selmodos select{padding:4px 8px;margin:0 8px;font:inherit}
   .comprob{display:flex;flex-wrap:wrap;gap:6px 36px} .comprob > div{max-width:100%;min-width:0} .comprob p{margin:6px 0}
-  .formulas .dif{color:#b42318}
   .tramos{display:inline-grid;grid-template-columns:auto auto;gap:1px 10px;font-size:15px}
   .formulas{margin:0 0 12px}
   .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
@@ -255,7 +254,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:15</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:20</b></p>
   </div>
 </header>
 
@@ -1022,7 +1021,7 @@ function htmlFormulasNormas(esp){
               <span>T<sub>c</sub> a T<sub>d</sub>:</span><span>2π α<sub>VV</sub> / T<sub>n</sub><sup>p</sup></span>
               <span>&gt; T<sub>d</sub>:</span><span>4π<sup>2</sup> α<sub>DD</sub> / T<sub>n</sub><sup>2</sup></span></span>`,
             sa:`${frac("I S<sub>ae</sub>", "R*")}`, rst, sd, sde:`${t2} · S<sub>ae</sub>`, qmin:"I A<sub>0</sub> P / (6g)", qmx},
-    n2026: {forma:alfa, sa:`${frac('I <b class="dif">S</b> A<sub>0</sub> α', "R*")}`, rst, sd, sde:`${t2} · α A<sub>0</sub> C<sub>d</sub>*`, qmin:'I <b class="dif">S</b> A<sub>0</sub> P / (6g)', qmx}
+    n2026: {forma:alfa, sa:`${frac('I S A<sub>0</sub> α', "R*")}`, rst, sd, sde:`${t2} · α A<sub>0</sub> C<sub>d</sub>*`, qmin:'I S A<sub>0</sub> P / (6g)', qmx}
   };
   const filas = [["Forma espectral", "forma"], ["Aceleración de diseño S<sub>a</sub>", "sa"], ["Factor R*", "rst"],
     ["Desplazamiento espectral (se usa)", "sd"], ["S<sub>de</sub> elástico (informativo)", "sde"], ["Corte mínimo Q<sub>mín</sub>", "qmin"], ["Corte máximo Q<sub>máx</sub>", "qmx"]];
@@ -1030,7 +1029,7 @@ function htmlFormulasNormas(esp){
   <div class="tablewrap"><table><tr><th class="l"></th>${esp.map(e => `<th class="l">${e.nombre}</th>`).join("")}</tr>
   ${filas.map(([t, k]) => `<tr><td class="l">${t}</td>${esp.map(e => `<td class="l fx">${F[e.clave][k]}</td>`).join("")}</tr>`).join("")}
   </table></div>
-  <p class="small">${esp.some(e => e.clave === "ds117") ? "En el D.S. 117 la forma espectral es S<sub>ae</sub>, en cm/s²; α<sub>AA</sub>, α<sub>VV</sub> y α<sub>DD</sub> ya incluyen Z, y p no es el mismo parámetro que en las otras normas. " : ""}${esp.some(e => e.clave === "n2026") ? 'En <b class="dif">rojo</b>, el factor de suelo S que solo 2026 agrega. ' : ""}Las citas están en la sección h).</p></details>`;
+  <p class="small">${esp.some(e => e.clave === "ds117") ? "En el D.S. 117 la forma espectral es S<sub>ae</sub>, en cm/s²; α<sub>AA</sub>, α<sub>VV</sub> y α<sub>DD</sub> ya incluyen Z, y p no es el mismo parámetro que en las otras normas. " : ""}${esp.some(e => e.clave === "n2026") ? 'Solo 2026 incluye el factor de suelo S en S<sub>a</sub> y en Q<sub>mín</sub>. ' : ""}Las citas están en la sección h).</p></details>`;
 }
 function htmlEspectros(esp, modal){
   let h = `<h3 class="sec">c) Parámetros espectrales por norma</h3>
