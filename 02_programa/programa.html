@@ -137,6 +137,7 @@
   .formulas{margin:0 0 12px}
   .pormodo{display:flex;flex-wrap:wrap;gap:0 28px} .pormodo > div{max-width:100%} .pormodo th{white-space:nowrap}
   .rotulo{margin:12px 0 2px;font-weight:600}
+  .preguntas{margin:4px 0 10px;padding-left:22px} .reglas td{max-width:300px}
   .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
   .raiz{border-top:1px solid currentColor;padding:1px 2px 0}
   .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.25}
@@ -234,7 +235,7 @@
     table.kv{font-size:7.6pt} table.kv td{padding:1.5px 1px;white-space:nowrap}
     table.kv td.l:last-child{white-space:normal}
     .normas{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .rotulo{break-after:avoid} .esqderiva svg{max-height:235mm} .ncard,.veredicto,.esqderiva,.graf,figure,.kpi{break-inside:avoid}
+    .rotulo{break-after:avoid} .esqderiva svg{max-height:235mm} .ncard,.veredicto,.esqcorte,.esqderiva,.graf,figure,.kpi{break-inside:avoid}
     table{font-size:7.8pt}
     th,td{padding:1.5px 5px}
     .tablewrap{max-height:none;overflow:visible;border:0;width:auto;zoom:var(--zimp,1)}
@@ -257,7 +258,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:45</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 01:00</b></p>
   </div>
 </header>
 
@@ -1232,7 +1233,6 @@ const VERIF_NORMA = {
     citaD: "NCh433:2026, 5.9.2, Tabla 5 y definición de Dcm en 3.2"
   }
 };
-const DESPL_USADO = "Desplazamiento del análisis modal espectral con el espectro reducido por R*, en el centro de masas (único GDL del piso), sin amplificar; multiplicado por Qmín/Q0 si Q0 < Qmín (los desplazamientos nunca se reducen por Qmáx).";
 
 function verificar(props, e){
   const V = VERIF_NORMA[e.clave], r = e.resp, P = props.P;
@@ -1255,49 +1255,80 @@ function verificar(props, e){
           FDis: r.F.map(x => x * fSol), VDis: r.V.map(x => x * fSol), Q0Dis: r.Q0 * fSol, M0Dis: r.M0 * fSol};
 }
 
+// Fórmulas de la sección e): una columna por norma elegida. Solo texto; el cálculo está en verificar().
+function htmlFormulasVerif(esp){
+  const n = esp.length, c = t => `<td class="l" colspan="${n}">${t}</td>`;
+  const sinS = "Q<sub>mín</sub> = I A<sub>0</sub> P / (6g)", conS = "Q<sub>mín</sub> = I S A<sub>0</sub> P / (6g)";
+  return `<details class="formulas"><summary>Ver fórmulas y reglas de cada norma</summary>
+  <div class="tablewrap"><table class="reglas"><tr><th class="l"></th>${esp.map(e => `<th class="l">${e.nombre}</th>`).join("")}</tr>
+   <tr><td class="l">Corte mínimo</td>${esp.map(e => `<td class="l fx">${e.clave === "n2026" ? conS : sinS}</td>`).join("")}</tr>
+   <tr><td class="l">Corte máximo</td>${esp.map(() => `<td class="l fx">Q<sub>máx</sub> = 0.35 I S A<sub>0</sub> P / g</td>`).join("")}</tr>
+   <tr><td class="l">Si Q0 &lt; Qmín</td>${c("Es <b>obligatorio</b> multiplicar desplazamientos y fuerzas por Qmín/Q0.")}</tr>
+   <tr><td class="l">Si Q0 &gt; Qmáx</td>${c("Se <b>puede</b> multiplicar las fuerzas por Qmáx/Q0. Los desplazamientos no se reducen.")}</tr>
+   <tr><td class="l">Límite de deriva</td>${esp.map(e => `<td class="l fx">Δ<sub>i</sub> ≤ ${fmtAuto(VERIF_NORMA[e.clave].lim)} h<sub>i</sub></td>`).join("")}</tr>
+   <tr><td class="l">Desplazamiento que se usa</td>${c("El del análisis modal con el espectro reducido por R*, en el centro de masas del piso; amplificado solo si Q0 &lt; Qmín.")}</tr>
+   <tr><td class="l">Fuente del corte</td>${esp.map(e => `<td class="l small">${VERIF_NORMA[e.clave].citaQ}</td>`).join("")}</tr>
+   <tr><td class="l">Fuente de la deriva</td>${esp.map(e => `<td class="l small">${VERIF_NORMA[e.clave].citaD}</td>`).join("")}</tr>
+  </table></div>
+  <p class="small">El 0.35 corresponde a marcos de hormigón armado con R = 7. A0 va en g en los valores reemplazados.</p></details>`;
+}
+// Recta con Qmín, Qmáx y Q0. Solo dibuja lo que ya calculó verificar().
+function dibujoCorte(v, Q0){
+  const W = 640, x0 = 110, L = 400, max = Math.max(v.Qmax, Q0) * 1.04, X = q => x0 + L * q / max, y = 44;
+  const col = v.caso === "ok" ? "#1b6e3c" : "#8a5a00";
+  return `<svg viewBox="0 0 ${W} 84" width="100%" style="max-width:${W}px;display:block" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12.5" role="img" aria-label="Q0 comparado con Qmín y Qmáx">
+   <rect x="${x0}" y="${y}" width="${L}" height="12" fill="#e9edf2"/>
+   <rect x="${X(v.Qmin)}" y="${y}" width="${X(v.Qmax) - X(v.Qmin)}" height="12" fill="#b9dfc6"/>
+   <path d="M${X(v.Qmin)} ${y-3}v18M${X(v.Qmax)} ${y-3}v18" stroke="#1b2130" stroke-width="1.5"/>
+   <text x="${X(v.Qmin) + 4}" y="${y+31}" text-anchor="end" fill="#1b2130">Qmín = ${fmt(v.Qmin,2)} kN</text>
+   <text x="${X(v.Qmax) - 4}" y="${y+31}" fill="#1b2130">Qmáx = ${fmt(v.Qmax,2)} kN</text>
+   <path d="M${X(Q0)} ${y+6}L${X(Q0)-7} ${y-9}h14Z" fill="${col}"/>
+   <text x="${X(Q0)}" y="${y-15}" text-anchor="middle" font-weight="700" fill="${col}">Q0 = ${fmt(Q0,2)} kN</text></svg>`;
+}
 function htmlVerificaciones(props, esp){
-  const N = props.N;
+  const N = props.N, lista = [...Array(N).keys()].reverse();
   let h = `<h3 class="sec">e) Verificaciones normativas</h3>
-  <p class="small"><b>Desplazamiento usado para la deriva (las tres normas):</b> ${DESPL_USADO}</p>`;
-  // resumen
-  h += `<div class="tablewrap"><table><tr><th class="l">Norma</th><th>Q0 [kN]</th><th>Qmín [kN]</th><th>Qmáx [kN]</th><th class="l">Corte basal</th><th>Δ/h máx (piso)</th><th>Límite</th><th class="l">Deriva</th></tr>`;
+  <p>Se responden dos preguntas para cada norma:</p>
+  <ol class="preguntas"><li><b>Corte basal:</b> ¿Q0 está entre el mínimo y el máximo de la norma? Si es menor, hay que amplificar; si es mayor, se puede reducir.</li>
+  <li><b>Deriva:</b> ¿cada piso se deforma menos que el límite? Esto decide el «cumple» o «no cumple».</li></ol>`;
+  h += htmlFormulasVerif(esp);
+  h += `<div class="tablewrap"><table><tr><th class="l">Norma</th><th class="l">1. Corte basal</th><th class="l">Qué se hace</th><th>2. Mayor Δ/h (piso)</th><th>Límite</th><th class="l">Deriva</th></tr>`;
   for (const e of esp){
     const v = e.verif;
-    const corte = v.caso === "ok" ? `<span class="okt">CUMPLE</span> Qmín ≤ Q0 ≤ Qmáx`
-      : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span> → se escala todo por ${fmt(v.fSol,4)} (obligatorio); luego Q0 = Qmín`
-      : `<span class="warnt">EXCEDE Qmáx</span> → las fuerzas se pueden reducir por ${fmt(v.fOpc,4)} (opcional)`;
-    h += `<tr><td class="l">${e.nombre}</td><td>${fmt(e.resp.Q0,2)}</td><td>${fmt(v.Qmin,2)}</td><td>${fmt(v.Qmax,2)}</td><td class="l">${corte}</td>
+    const [est, acc] = v.caso === "ok" ? ['<span class="okt">Entre Qmín y Qmáx</span>', "Nada: factor 1"]
+      : v.caso === "bajo" ? ['<span class="warnt">Menor que Qmín</span>', `Se amplifica todo × ${fmt(v.fSol,4)} (obligatorio)`]
+      : ['<span class="warnt">Mayor que Qmáx</span>', `Las fuerzas se pueden reducir × ${fmt(v.fOpc,4)} (opcional)`];
+    h += `<tr><td class="l">${e.nombre}</td><td class="l">${est}</td><td class="l">${acc}</td>
       <td>${fmt(v.ratio[v.iMax],6)} (${v.iMax+1})</td><td>${fmtAuto(VERIF_NORMA[e.clave].lim)}</td>
       <td class="l">${v.cumpleDeriva ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}</td></tr>`;
   }
   h += "</table></div>";
   for (const e of esp){
-    const v = e.verif, V = VERIF_NORMA[e.clave], r = e.resp;
+    const v = e.verif, V = VERIF_NORMA[e.clave], r = e.resp, bajo = v.caso === "bajo", sobre = v.caso === "sobre";
+    const nS = fmt(e.suelo.S,2), nI = fmt(e.I,1), nA = fmt(e.A0,2), nP = fmt(props.P,2);
     h += `<h4>${e.nombre}</h4>
+    <p class="rotulo">1. Corte basal</p>
+    <div class="esqcorte">${dibujoCorte(v, r.Q0)}</div>
+    <p class="small">Qmín = ${e.clave === "n2026" ? `I·S·A0·P/6 = ${nI}·${nS}·${nA}·${nP}/6` : `I·A0·P/6 = ${nI}·${nA}·${nP}/6`} = ${fmt(v.Qmin,2)} kN
+      &emsp; Qmáx = 0.35·I·S·A0·P = 0.35·${nI}·${nS}·${nA}·${nP} = ${fmt(v.Qmax,2)} kN</p>
+    <p>${v.caso === "ok" ? '<span class="okt">Q0 está entre Qmín y Qmáx.</span> No se corrige nada.'
+      : bajo ? `<span class="warnt">Q0 es menor que Qmín.</span> La norma obliga a multiplicar desplazamientos y fuerzas por Qmín/Q0 = ${fmt(v.Qmin,2)}/${fmt(r.Q0,2)} = <b>${fmt(v.fSol,4)}</b>.`
+      : `<span class="warnt">Q0 es mayor que Qmáx.</span> No es un incumplimiento: la norma permite, sin obligar, reducir las fuerzas por Qmáx/Q0 = ${fmt(v.Qmax,2)}/${fmt(r.Q0,2)} = <b>${fmt(v.fOpc,4)}</b>. Los desplazamientos no se reducen.`}</p>`;
+    if (bajo || sobre){
+      const f = bajo ? v.fSol : v.fOpc, t = bajo ? "amplificado" : "reducido";
+      h += `<div class="tablewrap"><table><tr><th>Piso</th><th>F de d) [kN]</th><th>F ${t} [kN]</th><th>V de d) [kN]</th><th>V ${t} [kN]</th></tr>
+       ${lista.map(i => `<tr><td>${i+1}</td><td>${fmt(r.F[i],2)}</td><td>${fmt(r.F[i]*f,2)}</td><td>${fmt(r.V[i],2)}</td><td>${fmt(r.V[i]*f,2)}</td></tr>`).join("")}</table></div>
+       ${bajo ? `<p class="small">Momento volcante amplificado: M0 = ${fmt(r.M0,2)}·${fmt(f,4)} = ${fmt(v.M0Dis,2)} kN·m.</p>` : ""}`;
+    }
+    h += `<p class="rotulo">2. Deriva de cada piso</p>
+    ${bajo ? `<p class="small">Los desplazamientos de d) se multiplican por ${fmt(v.fDesp,4)} antes de comparar.</p>` : ""}
     <div class="tablewrap"><table>
-     <tr><th class="l">Corte basal</th><th>Valor</th><th class="l">Detalle</th></tr>
-     <tr><td class="l">P</td><td>${fmt(props.P,2)} kN</td><td class="l small">Σm·g</td></tr>
-     <tr><td class="l">${V.QminTxt}</td><td>${fmt(v.Qmin,2)} kN</td><td class="l small">I = ${fmt(e.I,1)}; A0 = ${fmt(e.A0,2)} g${e.clave==="n2026" ? `; S = ${fmt(e.suelo.S,2)}` : ""} · ${V.citaQ}</td></tr>
-     <tr><td class="l">${V.CmaxTxt}</td><td>${fmt(v.Cmax,4)}</td><td class="l small">S = ${fmt(e.suelo.S,2)}; A0 = ${fmt(e.A0,2)} g</td></tr>
-     <tr><td class="l">Qmáx = I·Cmáx·P</td><td>${fmt(v.Qmax,2)} kN</td><td class="l small">${V.citaQ}</td></tr>
-     <tr><td class="l">Q0 (SRSS)</td><td>${fmt(r.Q0,2)} kN</td><td class="l small">Q0/P = ${fmt(r.Q0P,5)}</td></tr>
-     <tr><td class="l">Resultado</td><td colspan="2" class="l">${
-       v.caso === "ok" ? '<span class="okt">CUMPLE</span>: Qmín ≤ Q0 ≤ Qmáx. No se escala (factor 1).'
-       : v.caso === "bajo" ? `<span class="warnt">Q0 &lt; Qmín</span>: se <b>deben</b> multiplicar desplazamientos y solicitaciones por Qmín/Q0 = <b>${fmt(v.fSol,4)}</b>. Q0 escalado = ${fmt(v.Q0Dis,2)} kN.`
-       : `<span class="warnt">Q0 &gt; Qmáx</span>: las solicitaciones <b>pueden</b> multiplicarse por Qmáx/Q0 = <b>${fmt(v.fOpc,4)}</b> (Q0 reducido = ${fmt(v.Qmax,2)} kN). Esto no rige para los desplazamientos. Las tablas muestran las fuerzas sin reducir.`
-     }</td></tr>
+     <tr><th>Piso</th><th>h [m]</th>${bajo ? `<th>u amplificado [cm]</th><th>Δ de d) [cm]</th><th>Δ amplificado [cm]</th>` : "<th>Δ de d) [cm]</th>"}<th>Límite ${fmtAuto(V.lim)}·h [cm]</th><th>Δ/h [–]</th><th>Δ / límite</th><th class="l">Estado</th></tr>
+     ${lista.map(i => `<tr${v.cumplePiso[i] ? "" : ' style="background:var(--err-soft)"'}><td>${i+1}</td><td>${fmtDato(props.h[i])}</td>${bajo ? `<td>${fmt(v.uDis[i],4)}</td><td>${fmt(r.d[i],4)}</td>` : ""}<td>${fmt(v.dDis[i],4)}</td><td>${fmt(v.limite[i],4)}</td>
+        <td>${fmt(v.ratio[i],6)}</td><td>${fmt(v.ratio[i]/V.lim*100,1)} %</td><td class="l">${v.cumplePiso[i] ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}</td></tr>`).join("")}
     </table></div>
-    <p class="small" style="margin-top:10px"><b>Deriva:</b> ${V.limTxt} · ${V.citaD}. Factor aplicado a los desplazamientos: ${fmt(v.fDesp,4)}.</p>
-    <div class="tablewrap"><table>
-     <tr><th>Piso</th><th>h [m]</th><th>u diseño [cm]</th><th>Δ diseño [cm]</th><th>Límite ${fmtAuto(V.lim)}·h [cm]</th><th>Δ/h [–]</th><th>Estado</th><th>F diseño [kN]</th><th>V diseño [kN]</th>${v.caso==="sobre" ? "<th>V reducido opcional [kN]</th>" : ""}</tr>`;
-    for (let i = N - 1; i >= 0; i--)
-      h += `<tr${v.cumplePiso[i] ? "" : ' style="background:var(--err-soft)"'}><td>${i+1}</td><td>${fmtDato(props.h[i])}</td><td>${fmt(v.uDis[i],4)}</td><td>${fmt(v.dDis[i],4)}</td><td>${fmt(v.limite[i],4)}</td>
-        <td>${fmt(v.ratio[i],6)}</td><td>${v.cumplePiso[i] ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}</td>
-        <td>${fmt(v.FDis[i],2)}</td><td>${fmt(v.VDis[i],2)}</td>${v.caso==="sobre" ? `<td>${fmt(r.V[i]*v.fOpc,2)}</td>` : ""}</tr>`;
-    h += `</table></div>
-    <div class="veredicto ${v.cumpleDeriva ? "ok" : "bad"}">${e.nombre}: deriva de entrepiso <b>${v.cumpleDeriva ? "CUMPLE" : "NO CUMPLE"}</b>
-      (máxima Δ/h = ${fmt(v.ratio[v.iMax],6)} en el piso ${v.iMax+1}; límite ${fmtAuto(V.lim)}).
-      Corte basal: ${v.caso === "ok" ? "CUMPLE." : v.caso === "bajo" ? `Q0 &lt; Qmín, respuesta escalada por ${fmt(v.fSol,4)}.` : `Q0 &gt; Qmáx; se pueden reducir las fuerzas por ${fmt(v.fOpc,4)}.`}</div>`;
+    <div class="veredicto ${v.cumpleDeriva ? "ok" : "bad"}">${e.nombre}: deriva de entrepiso <b>${v.cumpleDeriva ? "CUMPLE" : "NO CUMPLE"}</b>.
+      El piso más exigido es el ${v.iMax+1}: Δ/h = ${fmt(v.ratio[v.iMax],6)}, ${v.cumpleDeriva ? "dentro del" : "sobre el"} límite de ${fmtAuto(V.lim)}.</div>`;
   }
   return h;
 }
