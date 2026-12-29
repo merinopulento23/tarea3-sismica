@@ -234,7 +234,7 @@
     table.kv{font-size:7.6pt} table.kv td{padding:1.5px 1px;white-space:nowrap}
     table.kv td.l:last-child{white-space:normal}
     .normas{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .ncard,.veredicto,.graf,figure,.kpi{break-inside:avoid}
+    .rotulo{break-after:avoid} .esqderiva svg{max-height:235mm} .ncard,.veredicto,.esqderiva,.graf,figure,.kpi{break-inside:avoid}
     table{font-size:7.8pt}
     th,td{padding:1.5px 5px}
     .tablewrap{max-height:none;overflow:visible;border:0;width:auto;zoom:var(--zimp,1)}
@@ -257,7 +257,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:25</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:35</b></p>
   </div>
 </header>
 
@@ -1121,6 +1121,40 @@ function tablaPorModo(titulo, porModo, sel, comb, dec){
     t += `<tr><td>${i+1}</td>${porModo.map(m => `<td>${fmt(sel(m)[i],dec)}</td>`).join("")}<td><b>${fmt(comb[i],dec)}</b></td></tr>`;
   return t + "</table></div></div>";
 }
+// Dibujo del edificio deformado con u de cada piso y Δi = |ui − ui−1|. Solo dibuja lo que ya calculó respuesta().
+function dibujoDerivas(props, r, lim){
+  const N = props.N, u = r.u, W = 930, x0 = 100, largo = 330, top = 46, bot = 26, xe = 590;
+  const prom = N <= 4 ? 92 : N <= 8 ? 62 : 46, hm = props.h.reduce((a, b) => a + b, 0) / N;
+  const alto = props.h.map(x => Math.min(150, Math.max(40, prom * x / hm)));       // alto de cada entrepiso en el dibujo [px]
+  const H = top + bot + alto.reduce((a, b) => a + b, 0), umax = Math.max(...u) || 1;
+  const X = v => x0 + largo * v / umax, Y = [H - bot];
+  alto.forEach((a, i) => Y.push(Y[i] - a));                                          // Y[0] = base, Y[i] = piso i
+  const tinta = "#1b2130", gris = "#5a6374", azul = "#1565c0", rojo = "#c62828";
+  const sub = (t, i) => `${t}<tspan font-size="10" dy="3">${i}</tspan><tspan dy="-3">\u200b</tspan>`;
+  let s = `<line x1="${x0-20}" x2="${x0+20}" y1="${Y[0]}" y2="${Y[0]}" stroke="${tinta}" stroke-width="2"/>`;
+  for (let x = x0 - 16; x <= x0 + 20; x += 8) s += `<line x1="${x}" y1="${Y[0]+1}" x2="${x-6}" y2="${Y[0]+8}" stroke="${gris}"/>`;
+  s += `<line x1="${x0}" x2="${x0}" y1="${Y[0]}" y2="${Y[N]}" stroke="${tinta}" stroke-width="1.5"/>`;
+  s += `<polyline points="${[0].concat(u).map((v, i) => X(v) + "," + Y[i]).join(" ")}" fill="none" stroke="${rojo}" stroke-width="1.8"/>`;
+  for (let i = 1; i <= N; i++){
+    const y = Y[i], yb = Y[i-1], ym = (y + yb) / 2, xu = X(u[i-1]), ub = i > 1 ? u[i-2] : 0, xb = X(ub), yd = y - 15, ancho = Math.abs(xu - xb) >= 30;
+    // altura del entrepiso
+    s += `<path d="M46 ${yb}V${y}M42 ${yb}h8M42 ${y}h8" stroke="#8793a5" fill="none"/><text x="38" y="${ym+4}" text-anchor="end" fill="${gris}">${fmtDato(props.h[i-1])} m</text>`;
+    // desplazamiento u del piso
+    s += `<line x1="${x0+8}" x2="${xu-8}" y1="${y}" y2="${y}" stroke="${azul}" stroke-width="1.4"/>`;
+    if (xu - x0 > 34) s += `<path d="M${x0+13} ${y-3.5}L${x0+8} ${y}L${x0+13} ${y+3.5}M${xu-13} ${y-3.5}L${xu-8} ${y}L${xu-13} ${y+3.5}" stroke="${azul}" fill="none"/>`;
+    s += `<text x="${xu+12}" y="${y+13}" fill="${azul}">${sub("u", i)} = ${fmt(u[i-1],4)} cm</text>`;
+    s += `<circle cx="${x0}" cy="${y}" r="6" fill="#fff" stroke="${tinta}" stroke-width="1.5"/><circle cx="${xu}" cy="${y}" r="6" fill="#fff" stroke="${rojo}" stroke-width="1.8"/>`;
+    // deriva: cota horizontal entre u del piso de abajo y u de este piso
+    s += `<line x1="${xb}" x2="${xb}" y1="${yb - (i > 1 ? 7 : 0)}" y2="${yd-4}" stroke="${gris}" stroke-dasharray="4 4"/>`;
+    s += `<path d="M${xb} ${yd}H${xu}M${xu} ${yd-4}v8M${xb} ${yd-4}v8" stroke="${tinta}" stroke-width="1.6"/>`;
+    s += `<text x="${ancho ? (xb+xu)/2 : Math.min(xb,xu)-6}" y="${ancho ? yd-6 : yd+3}" text-anchor="${ancho ? "middle" : "end"}" font-weight="600" fill="${tinta}">${sub("Δ", i)}</text>`;
+    // ecuación a la altura del entrepiso
+    const neg = u[i-1] < ub;
+    s += `<text x="${xe}" y="${ym+5}" font-size="14" fill="${tinta}">${sub("Δ", i)} = ${neg ? "|" : ""}${fmt(u[i-1],4)} − ${fmt(ub,4)}${neg ? "|" : ""} = <tspan font-weight="700">${fmt(r.d[i-1],4)} cm</tspan></text>`;
+  }
+  s += `<text x="${xe}" y="18" font-size="13" fill="${gris}">Límite: Δ ≤ ${fmtAuto(lim)}·h (se verifica en la sección e)</text>`;
+  return `<div class="esqderiva"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12.5" role="img" aria-label="Desplazamientos y derivas de entrepiso">${s}</svg></div>`;
+}
 function htmlRespuesta(props, modal, esp){
   const N = props.N;
   let h = `<h3 class="sec">d) Respuesta combinada (SRSS)</h3>
@@ -1147,6 +1181,8 @@ function htmlRespuesta(props, modal, esp){
     for (let i = N - 1; i >= 0; i--)
       h += `<tr><td>${i+1}</td><td>${fmtDato(props.alturas[i])}</td><td>${fmtDato(props.h[i])}</td><td>${fmt(r.u[i],4)}</td><td>${fmt(r.d[i],4)}</td><td>${fmt(r.ratio[i],6)}</td><td>${fmt(r.F[i],2)}</td><td>${fmt(r.V[i],2)}</td></tr>`;
     h += `</table></div>
+    <p class="small rotulo">Derivas de entrepiso: Δ<sub>i</sub> = u<sub>i</sub> − u<sub>i−1</sub>, con los u ya combinados (dibujo sin escala)</p>
+    ${dibujoDerivas(props, r, VERIF_NORMA[e.clave].lim)}
     <p class="small rotulo">Resultados globales</p>
     <div class="tablewrap"><table>
      <tr><th class="l">Resultado</th><th>SRSS</th><th>ABSSUM (referencia)</th><th>ABSSUM / SRSS</th></tr>
