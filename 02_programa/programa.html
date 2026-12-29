@@ -135,7 +135,9 @@
   .comprob{display:flex;flex-wrap:wrap;gap:6px 36px} .comprob > div{max-width:100%;min-width:0} .comprob p{margin:6px 0}
   .tramos{display:inline-grid;grid-template-columns:auto auto;gap:1px 10px;font-size:15px}
   .formulas{margin:0 0 12px}
+  .rotulo{margin:12px 0 2px;font-weight:600}
   .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
+  .raiz{border-top:1px solid currentColor;padding:1px 2px 0}
   .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.25}
   .frac span{display:block;padding:0 4px} .frac span:first-child{border-bottom:1px solid currentColor}
   .gridpisos{width:100%;border-collapse:collapse}
@@ -254,7 +256,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:05</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:15</b></p>
   </div>
 </header>
 
@@ -1091,27 +1093,48 @@ function respuesta(props, modal, e){
   return {porModo, u, d, pisosNeg, ratio, F, V, Q0, M0, Q0P:Q0 / props.P, Q0abs, uTechoAbs, errQ0};
 }
 
+// Fórmulas de la sección d). Solo texto; el cálculo está en respuesta().
+function htmlFormulasRespuesta(){
+  const srss = x => `√<span class="raiz">Σ ${x}<sup>2</sup></span>`;
+  const filas = [
+    ["Amplitud del modo", "z<sub>n</sub> = Γ<sub>n</sub> S<sub>d,n</sub>", "–", "Γ<sub>n</sub> viene de b) y S<sub>d,n</sub> de c)"],
+    ["Desplazamiento del piso i", "u<sub>i,n</sub> = ϕ<sub>i,n</sub> z<sub>n</sub>", "u<sub>i</sub> = " + srss("u<sub>i,n</sub>"), "«u techo» es el del último piso"],
+    ["Deriva del piso i", "–", "Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|", "con los u ya combinados; u<sub>0</sub> = 0 en la base"],
+    ["Fuerza lateral del piso i", "F<sub>i,n</sub> = m<sub>i</sub> ϕ<sub>i,n</sub> Γ<sub>n</sub> S<sub>a,n</sub> g", "F<sub>i</sub> = " + srss("F<sub>i,n</sub>"), "S<sub>a,n</sub> viene de c)"],
+    ["Corte del piso i", "V<sub>i,n</sub> = F<sub>i,n</sub> + … + F<sub>N,n</sub>", "V<sub>i</sub> = " + srss("V<sub>i,n</sub>"), "suma de las fuerzas desde el piso i hasta el techo"],
+    ["Corte basal", "Q<sub>0,n</sub> = V<sub>1,n</sub> = M*<sub>n</sub> S<sub>a,n</sub> g", "Q<sub>0</sub> = " + srss("Q<sub>0,n</sub>"), "el programa comprueba que ambas formas den lo mismo"],
+    ["Momento volcante en la base", "M<sub>0,n</sub> = Σ F<sub>i,n</sub> H<sub>i</sub>", "M<sub>0</sub> = " + srss("M<sub>0,n</sub>"), "H<sub>i</sub> = cota del piso i"],
+    ["ABSSUM (referencia)", "–", "Σ |Q<sub>0,n</sub>| &emsp; Σ |u<sub>techo,n</sub>|", "suma de valores absolutos; siempre da igual o más que SRSS"]
+  ];
+  return `<details class="formulas"><summary>Ver fórmulas</summary>
+  <div class="tablewrap"><table><tr><th class="l">Resultado</th><th class="l">En cada modo n</th><th class="l">Combinado</th><th class="l">Nota</th></tr>
+  ${filas.map(f => `<tr><td class="l">${f[0]}</td><td class="l fx">${f[1]}</td><td class="l fx">${f[2]}</td><td class="l small">${f[3]}</td></tr>`).join("")}
+  </table></div>
+  <p class="small">Γ<sub>n</sub> puede ser negativo: su signo depende de cómo se orienta la forma modal (aquí, positiva en el techo). El producto Γ<sub>n</sub> ϕ<sub>i,n</sub> no cambia, así que los resultados tampoco.</p></details>`;
+}
 function htmlRespuesta(props, modal, esp){
   const N = props.N;
   let h = `<h3 class="sec">d) Respuesta combinada (SRSS)</h3>
-  <p class="small">Se usan los ${modal.nc} modo${modal.nc===1?"":"s"} considerado${modal.nc===1?"":"s"}. z<sub>n</sub> = Γ<sub>n</sub>·Sd<sub>n</sub>; u<sub>in</sub> = ϕ<sub>in</sub>·z<sub>n</sub>;
-  F<sub>in</sub> = m<sub>i</sub>·ϕ<sub>in</sub>·Γ<sub>n</sub>·Sa<sub>n</sub>·g; V<sub>in</sub> = suma de F desde el techo hasta el piso i; M0<sub>n</sub> = Σ F<sub>in</sub>·cota<sub>i</sub>.
-  u, F, V, Q0 y M0 se combinan por separado: X = √(Σ X<sub>n</sub>²). La deriva es la diferencia de los desplazamientos ya combinados, en valor absoluto: Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|. La norma exige CQC; el programa usa SRSS como pide el enunciado.
-  Valores <b>sin escalar</b> (el escalamiento por corte mínimo está en las verificaciones).</p>`;
+  <p class="small">Primero se calcula la respuesta de cada modo y después se combinan los modos por SRSS (${modal.nc === 1 ? "se usa 1 modo" : "se usan " + modal.nc + " modos"}).
+  La norma exige CQC; el programa usa SRSS como pide el enunciado. Valores <b>sin escalar</b>: el escalamiento por corte mínimo está en la sección e).</p>`;
+  h += htmlFormulasRespuesta();
   for (const e of esp){
     const r = e.resp;
     h += `<h4>${e.nombre}</h4>
+    <p class="small rotulo">Respuesta de cada modo</p>
     <div class="tablewrap"><table>
      <tr><th>Modo</th><th>Γ<sub>n</sub></th><th>Sd<sub>n</sub> [cm]</th><th>z<sub>n</sub> = Γ·Sd [cm]</th><th>u techo<sub>n</sub> [cm]</th><th>Q0<sub>n</sub> [kN]</th><th>M*<sub>n</sub>·Sa<sub>n</sub>·g [kN]</th><th>M0<sub>n</sub> [kN·m]</th></tr>
      ${r.porModo.map(m => `<tr><td>${m.n}</td><td>${fmt(m.Gam,4)}</td><td>${fmt(m.Sd,4)}</td><td>${fmt(m.z,4)}</td><td>${fmt(m.u[N-1],4)}</td><td>${fmt(m.Q0,2)}</td><td>${fmt(m.Q0chk,2)}</td><td>${fmt(m.M0,2)}</td></tr>`).join("")}
     </table></div>
     <p class="small">Comprobación Q0<sub>n</sub> = M*<sub>n</sub>·Sa<sub>n</sub>·g (error relativo a Σ|F<sub>in</sub>| del modo): error máximo ${fmtErr(r.errQ0)} ${okBadge(r.errQ0 < TOL)}</p>
+    <p class="small rotulo">Respuesta combinada por piso (SRSS)</p>
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>Cota [m]</th><th>h [m]</th><th>u [cm]</th><th>Δ [cm]</th><th>Δ/h [–]</th><th>F [kN]</th><th>V [kN]</th></tr>`;
     for (let i = N - 1; i >= 0; i--)
       h += `<tr><td>${i+1}</td><td>${fmtDato(props.alturas[i])}</td><td>${fmtDato(props.h[i])}</td><td>${fmt(r.u[i],4)}</td><td>${fmt(r.d[i],4)}</td><td>${fmt(r.ratio[i],6)}</td><td>${fmt(r.F[i],2)}</td><td>${fmt(r.V[i],2)}</td></tr>`;
     h += `</table></div>
-    <div class="tablewrap" style="margin-top:8px"><table>
+    <p class="small rotulo">Resultados globales</p>
+    <div class="tablewrap"><table>
      <tr><th class="l">Resultado</th><th>SRSS</th><th>ABSSUM (referencia)</th><th>ABSSUM / SRSS</th></tr>
      <tr><td class="l">Corte basal Q0 [kN]</td><td><b>${fmt(r.Q0,2)}</b></td><td>${fmt(r.Q0abs,2)}</td><td>${fmt(r.Q0abs/r.Q0,4)}</td></tr>
      <tr><td class="l">Q0/P [–] (P = ${fmt(props.P,2)} kN)</td><td><b>${fmt(r.Q0P,5)}</b></td><td>${fmt(r.Q0abs/props.P,5)}</td><td></td></tr>
