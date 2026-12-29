@@ -254,7 +254,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:40</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:05</b></p>
   </div>
 </header>
 
@@ -266,7 +266,6 @@
   <a href="#sec-2"><span class="l">2</span>Datos por piso</a>
   <a href="#sec-3"><span class="l">3</span>Acción sísmica y normas</a>
   <div class="grupo">Resultados</div>
-  <a href="#resultados" class="off" data-res><span class="l">★</span>Resumen</a>
   <a href="#sec-a" class="off" data-res><span class="l">a)</span>Propiedades</a>
   <a href="#sec-b" class="off" data-res><span class="l">b)</span>Análisis modal</a>
   <a href="#sec-c" class="off" data-res><span class="l">c)</span>Espectros</a>
@@ -276,6 +275,7 @@
   <a href="#sec-g" class="off" data-res><span class="l">g)</span>Exportar CSV</a>
   <a href="#sec-h" class="off" data-res><span class="l">h)</span>Trazabilidad</a>
   <a href="#sec-i" class="off" data-res><span class="l">i)</span>Memoria de cálculo</a>
+  <a href="#sec-j" class="off" data-res><span class="l">j)</span>Resumen</a>
   <div class="navnota" id="navNota">Los resultados se habilitan al calcular.</div>
   <div class="navcalc"><button type="button" id="btnImprimir" title="Abre el cuadro de impresión; elija «Guardar como PDF» para el informe">Imprimir / guardar PDF</button></div>
 </nav>
@@ -1891,10 +1891,10 @@ function resumenDatos(d){
    ===================================================================== */
 const PRES = {};
 
-// Da un id (sec-a … sec-i) a cada título de sección de resultados, para el índice.
+// Da un id (sec-a … sec-j) a cada título de sección de resultados, para el índice.
 PRES.rotular = function(){
   document.querySelectorAll("#resBody h3.sec").forEach(h => {
-    const m = h.textContent.trim().match(/^([a-i])\)/);
+    const m = h.textContent.trim().match(/^([a-j])\)/);
     if (m) h.id = "sec-" + m[1];
   });
 };
@@ -2023,14 +2023,15 @@ PRES.esquema = function(){
   PRES.esquema();
 })();
 
-/* ---------- Resumen de resultados clave (arriba de los resultados) ----------
+/* ---------- Resumen de resultados clave (sección j, al final) ----------
    Solo lee ULTIMO (lo que calcular() ya dejó listo) y lo muestra. No calcula ni modifica nada. */
 PRES.resumen = function(){
   if (!ULTIMO || !document.querySelector("#resBody h3.sec")) return;
   const {props:p, modal:md, esp} = ULTIMO;
   const masaOk = md.pctConsiderado >= 90 - 1e-9;
   const chip = (et, val, extra, cls) => `<div class="kpi${cls ? " " + cls : ""}"><div class="et">${et}</div><div class="val">${val}</div>${extra ? `<div class="ex">${extra}</div>` : ""}</div>`;
-  let h = `<section class="resclave" id="resumenClave" aria-label="Resumen de resultados">
+  let h = `<h3 class="sec">j) Resumen de resultados</h3>
+  <section class="resclave" id="resumenClave" aria-label="Resumen de resultados">
     <div class="kpis">
       ${chip("T<sub>1</sub> (modo fundamental)", fmt(md.T[0], 4) + " s", "T* = " + fmt(md.Tstar, 4) + " s (modo " + (md.iStar + 1) + ")")}
       ${chip("Peso sísmico P", fmtDato(p.P) + " kN", "Σm = " + fmtDato(p.masaTotal) + " t")}
@@ -2060,7 +2061,7 @@ PRES.resumen = function(){
     <p class="small" style="margin:8px 0 0">Q0 y Q0/P: combinación SRSS sin escalar (sección d). Δ/h de diseño: con el factor Qmín/Q0 cuando corresponde (sección e).
     El detalle de cada valor está en las secciones a) a i)<span class="no-imp"> — use el índice de la izquierda</span>.</p>
   </section>`;
-  $("resBody").insertAdjacentHTML("afterbegin", h);
+  $("resBody").insertAdjacentHTML("beforeend", h);
 };
 
 /* ---------- Tablas, gráficos e impresión (solo presentación) ---------- */
