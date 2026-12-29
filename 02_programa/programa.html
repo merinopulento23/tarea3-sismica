@@ -133,6 +133,8 @@
   .selmodos{background:#f7f8fa;border:1px solid var(--line);border-radius:5px;padding:8px 12px}
   .selmodos label{font-weight:600} .selmodos select{padding:4px 8px;margin:0 8px;font:inherit}
   .comprob{display:flex;flex-wrap:wrap;gap:6px 36px} .comprob > div{max-width:100%;min-width:0} .comprob p{margin:6px 0}
+  .formulas .dif{color:#b42318}
+  .tramos{display:inline-grid;grid-template-columns:auto auto;gap:1px 10px;font-size:15px}
   .formulas{margin:0 0 12px}
   .formulas .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px;white-space:nowrap}
   .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.25}
@@ -253,7 +255,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 22:55</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:15</b></p>
   </div>
 </header>
 
@@ -1008,11 +1010,34 @@ function espectros(datos, modal){
   });
 }
 
+// Tabla comparativa de fórmulas: una columna por norma elegida. Solo texto; el cálculo está en espectroNorma y VERIF_NORMA.
+function htmlFormulasNormas(esp){
+  const alfa = `α = ${frac("1 + 4.5 (T<sub>n</sub>/T<sub>0</sub>)<sup>p</sup>", "1 + (T<sub>n</sub>/T<sub>0</sub>)<sup>3</sup>")}`;
+  const rst = `1 + ${frac("T*", "0.10 T<sub>0</sub> + T*/R<sub>0</sub>")}`, t2 = frac("T<sub>n</sub><sup>2</sup>", "4π<sup>2</sup>");
+  const sd = `S<sub>d</sub> = ${t2} · S<sub>a</sub> · g`, qmx = "0.35 I S A<sub>0</sub> P / g";
+  const F = {
+    of96:  {forma:alfa, sa:`${frac("I A<sub>0</sub> α", "R*")}`, rst, sd, sde:"no lo define", qmin:"I A<sub>0</sub> P / (6g)", qmx},
+    ds117: {forma:`<span class="tramos"><span>T<sub>a</sub> a T<sub>b</sub>:</span><span>recta de A<sub>0</sub> a α<sub>AA</sub></span>
+              <span>T<sub>b</sub> a T<sub>c</sub>:</span><span>α<sub>AA</sub></span>
+              <span>T<sub>c</sub> a T<sub>d</sub>:</span><span>2π α<sub>VV</sub> / T<sub>n</sub><sup>p</sup></span>
+              <span>&gt; T<sub>d</sub>:</span><span>4π<sup>2</sup> α<sub>DD</sub> / T<sub>n</sub><sup>2</sup></span></span>`,
+            sa:`${frac("I S<sub>ae</sub>", "R*")}`, rst, sd, sde:`${t2} · S<sub>ae</sub>`, qmin:"I A<sub>0</sub> P / (6g)", qmx},
+    n2026: {forma:alfa, sa:`${frac('I <b class="dif">S</b> A<sub>0</sub> α', "R*")}`, rst, sd, sde:`${t2} · α A<sub>0</sub> C<sub>d</sub>*`, qmin:'I <b class="dif">S</b> A<sub>0</sub> P / (6g)', qmx}
+  };
+  const filas = [["Forma espectral", "forma"], ["Aceleración de diseño S<sub>a</sub>", "sa"], ["Factor R*", "rst"],
+    ["Desplazamiento espectral (se usa)", "sd"], ["S<sub>de</sub> elástico (informativo)", "sde"], ["Corte mínimo Q<sub>mín</sub>", "qmin"], ["Corte máximo Q<sub>máx</sub>", "qmx"]];
+  return `<details class="formulas"><summary>Ver fórmulas${esp.length > 1 ? " y comparar las normas elegidas" : ""}</summary>
+  <div class="tablewrap"><table><tr><th class="l"></th>${esp.map(e => `<th class="l">${e.nombre}</th>`).join("")}</tr>
+  ${filas.map(([t, k]) => `<tr><td class="l">${t}</td>${esp.map(e => `<td class="l fx">${F[e.clave][k]}</td>`).join("")}</tr>`).join("")}
+  </table></div>
+  <p class="small">${esp.some(e => e.clave === "ds117") ? "En el D.S. 117 la forma espectral es S<sub>ae</sub>, en cm/s²; α<sub>AA</sub>, α<sub>VV</sub> y α<sub>DD</sub> ya incluyen Z, y p no es el mismo parámetro que en las otras normas. " : ""}${esp.some(e => e.clave === "n2026") ? 'En <b class="dif">rojo</b>, el factor de suelo S que solo 2026 agrega. ' : ""}Las citas están en la sección h).</p></details>`;
+}
 function htmlEspectros(esp, modal){
   let h = `<h3 class="sec">c) Parámetros espectrales por norma</h3>
   <p class="small">R* se calcula con T* = ${fmt(modal.Tstar,4)} s (modo ${modal.iStar+1}).
   El desplazamiento espectral usado en la respuesta es Sd = Sa·g·Tn²/(4π²) con el Sa <b>reducido</b> por R* (decisión A7 del grupo); g = 981 cm/s².
   El Sde elástico del D.S. 117 y de NCh433:2026 se muestra solo como información.</p>`;
+  h += htmlFormulasNormas(esp);
   for (const e of esp){
     const s = e.suelo, D = e.D;
     h += `<h4>${e.nombre}</h4><div class="tablewrap"><table>
