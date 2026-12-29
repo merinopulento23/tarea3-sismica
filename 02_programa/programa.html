@@ -112,7 +112,18 @@
   .grafgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 18px}
 
   /* ---- memoria ---- */
-  ol.memo{padding-left:22px;line-height:1.7} ol.memo li{margin:6px 0} ol.memo table{margin:6px 0}
+  .fte{display:block;font-size:12px;line-height:1.35;color:var(--muted);font-weight:400;font-family:inherit}
+  table.memo{min-width:880px} table.memo td{padding:11px 14px;vertical-align:middle;white-space:normal} table.memo th{padding:8px 14px}
+  table.memo td:nth-child(1){width:215px} table.memo td:nth-child(2){width:215px} table.memo td:nth-child(4){width:190px}
+  table.memo .frac,.raiz{white-space:nowrap}
+  table.memo .fx{font-family:Cambria,"Times New Roman",serif;font-size:16px}
+  .memot{margin:26px 0 4px;padding:8px 12px;background:#e9edf2;border-left:4px solid var(--acc);border-radius:3px}
+  tr.tot td{font-weight:650;border-top:2px solid var(--line2);background:#f1f3f6}
+  .memosel{align-items:center;gap:8px 20px} .memosel select,.exporta select{padding:6px;margin-left:4px}
+  .exporta{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin:8px 0;font-size:14px}
+  .exptab td{padding:8px 12px;vertical-align:top} .exptab td:first-child{white-space:nowrap;font-weight:600}
+  .exptab button{margin:2px 6px 2px 0;padding:4px 10px;font-size:13px}
+  .traza td{padding:8px 10px;vertical-align:top;white-space:normal} .traza td:first-child{width:170px} .traza td:last-child{width:190px} .traza.n3{width:100%;table-layout:fixed}
 
   /* ---- pantallas angostas: el índice pasa arriba ---- */
   @media (max-width:980px){
@@ -250,7 +261,7 @@
     .grafgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
     .grafgrid1 .graf svg{max-width:100% !important}
     .leyenda{margin-left:40px;font-size:8.5pt}
-    ol.memo{line-height:1.45}
+    table.memo{min-width:0} table.memo .fx,.formulas .fx{font-size:8.8pt} table.memo td,.traza td{padding:3px 6px} .memot{padding:3px 8px;margin:10px 0 2px}
   }
 </style>
 </head>
@@ -258,7 +269,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 01:15</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 01:45</b></p>
   </div>
 </header>
 
@@ -1127,7 +1138,7 @@ function tablaPorModo(titulo, porModo, sel, comb, dec){
   return t + "</table></div></div>";
 }
 // Dibujo del edificio deformado con u de cada piso y Δi = |ui − ui−1|. Solo dibuja lo que ya calculó respuesta().
-function dibujoDerivas(props, r, lim){
+function dibujoDerivas(props, r, lim, material){
   const N = props.N, u = r.u, W = 930, x0 = 100, largo = 330, top = 46, bot = 26, xe = 590;
   const prom = N <= 4 ? 92 : N <= 8 ? 62 : 46, hm = props.h.reduce((a, b) => a + b, 0) / N;
   const alto = props.h.map(x => Math.min(150, Math.max(40, prom * x / hm)));       // alto de cada entrepiso en el dibujo [px]
@@ -1157,7 +1168,7 @@ function dibujoDerivas(props, r, lim){
     const neg = u[i-1] < ub;
     s += `<text x="${xe}" y="${ym+5}" font-size="14" fill="${tinta}">${sub("Δ", i)} = ${neg ? "|" : ""}${fmt(u[i-1],4)} − ${fmt(ub,4)}${neg ? "|" : ""} = <tspan font-weight="700">${fmt(r.d[i-1],4)} cm</tspan></text>`;
   }
-  s += `<text x="${xe}" y="18" font-size="13" fill="${gris}">Límite: Δ ≤ ${fmtAuto(lim)}·h (se verifica en la sección e)</text>`;
+  s += `<text x="${xe}" y="18" font-size="13" fill="${gris}">Límite: Δ ≤ ${fmtAuto(lim)}·h${material ? " (hormigón armado)" : ""}; se verifica en e)</text>`;
   return `<div class="esqderiva"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="12.5" role="img" aria-label="Desplazamientos y derivas de entrepiso">${s}</svg></div>`;
 }
 function htmlRespuesta(props, modal, esp){
@@ -1187,7 +1198,7 @@ function htmlRespuesta(props, modal, esp){
       h += `<tr><td>${i+1}</td><td>${fmtDato(props.alturas[i])}</td><td>${fmtDato(props.h[i])}</td><td>${fmt(r.u[i],4)}</td><td>${fmt(r.d[i],4)}</td><td>${fmt(r.ratio[i],6)}</td><td>${fmt(r.F[i],2)}</td><td>${fmt(r.V[i],2)}</td></tr>`;
     h += `</table></div>
     <p class="small rotulo">Derivas de entrepiso: Δ<sub>i</sub> = u<sub>i</sub> − u<sub>i−1</sub>, con los u ya combinados (dibujo sin escala)</p>
-    ${dibujoDerivas(props, r, VERIF_NORMA[e.clave].lim)}
+    ${dibujoDerivas(props, r, VERIF_NORMA[e.clave].lim, VERIF_NORMA[e.clave].material)}
     <p class="small rotulo">Resultados globales</p>
     <div class="tablewrap"><table>
      <tr><th class="l">Resultado</th><th>SRSS</th><th>ABSSUM (referencia)</th><th>ABSSUM / SRSS</th></tr>
@@ -1211,7 +1222,7 @@ const VERIF_NORMA = {
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 6.4, R = 7
     CmaxTxt: "Cmáx = 0.35·S·A0/g (R = 7)",
     citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1 (Qmín), 6.3.7.2 (Qmáx), 6.2.3.1 y Tabla 6.4",
-    lim: 0.002, limTxt: "Δ ≤ 0.002·h en el centro de masas",
+    lim: 0.002, limTxt: "0.002·h, el mismo para todos los materiales.",
     citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2"
   },
   ds117: {
@@ -1220,7 +1231,7 @@ const VERIF_NORMA = {
     Cmax: (S, A0) => 0.35 * S * A0,
     CmaxTxt: "Cmáx = 0.35·S·A0/g (R = 7), S del D.S. 117 Art. 14",
     citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1, 6.3.7.2 y Tabla 6.4, supletoria del D.S. 117",
-    lim: 0.002, limTxt: "Δ ≤ 0.002·h en el centro de masas",
+    lim: 0.002, limTxt: "0.002·h, el mismo para todos los materiales.",
     citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2, supletoria del D.S. 117"
   },
   n2026: {
@@ -1229,7 +1240,8 @@ const VERIF_NORMA = {
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 9, fila «6 o más»
     CmaxTxt: "Cmáx = 0.35·S·A0/g (Tabla 9, R = 7: fila «6 o más»)",
     citaQ: "NCh433:2026, 6.3.6.1 (Qmín), 6.3.6.2 (Qmáx), 6.2.3.1.2 y Tabla 9",
-    lim: 0.0020, limTxt: "Dcm ≤ 0.002·h en el centro de masas (marcos especiales de HA vaciados en sitio)",
+lim: 0.0020, material: true,
+    limTxt: "0.002·h por ser marcos de hormigón armado. En esta norma el límite depende del material y del sistema (Tabla 5): para marcos de acero es 0.0025·h.",
     citaD: "NCh433:2026, 5.9.2, Tabla 5 y definición de Dcm en 3.2"
   }
 };
@@ -1266,6 +1278,7 @@ function htmlFormulasVerif(esp){
    <tr><td class="l">Si Q0 &lt; Qmín</td>${c("Es <b>obligatorio</b> multiplicar desplazamientos y fuerzas por Qmín/Q0.")}</tr>
    <tr><td class="l">Si Q0 &gt; Qmáx</td>${c("Se <b>puede</b> multiplicar las fuerzas por Qmáx/Q0. Los desplazamientos no se reducen.")}</tr>
    <tr><td class="l">Límite de deriva</td>${esp.map(e => `<td class="l fx">Δ<sub>i</sub> ≤ ${fmtAuto(VERIF_NORMA[e.clave].lim)} h<sub>i</sub></td>`).join("")}</tr>
+   <tr><td class="l">¿Cambia con el material?</td>${esp.map(e => `<td class="l small">${VERIF_NORMA[e.clave].material ? "Sí. Para marcos: hormigón armado 0.002 h (el que se usa); acero 0.0025 h" : "No: es el mismo para todos"}</td>`).join("")}</tr>
    <tr><td class="l">Desplazamiento que se usa</td>${c("El del análisis modal con el espectro reducido por R*, en el centro de masas del piso; amplificado solo si Q0 &lt; Qmín.")}</tr>
    <tr><td class="l">Fuente del corte</td>${esp.map(e => `<td class="l small">${VERIF_NORMA[e.clave].citaQ}</td>`).join("")}</tr>
    <tr><td class="l">Fuente de la deriva</td>${esp.map(e => `<td class="l small">${VERIF_NORMA[e.clave].citaD}</td>`).join("")}</tr>
@@ -1321,6 +1334,7 @@ function htmlVerificaciones(props, esp){
        ${bajo ? `<p class="small">Momento volcante amplificado: M0 = ${fmt(r.M0,2)}·${fmt(f,4)} = ${fmt(v.M0Dis,2)} kN·m.</p>` : ""}`;
     }
     h += `<p class="rotulo">2. Deriva de cada piso</p>
+    <p class="small">Límite: ${V.limTxt}</p>
     ${bajo ? `<p class="small">Los desplazamientos de d) se multiplican por ${fmt(v.fDesp,4)} antes de comparar.</p>` : ""}
     <div class="tablewrap"><table>
      <tr><th>Piso</th><th>h [m]</th>${bajo ? `<th>u amplificado [cm]</th><th>Δ de d) [cm]</th><th>Δ amplificado [cm]</th>` : "<th>Δ de d) [cm]</th>"}<th>Límite ${fmtAuto(V.lim)}·h [cm]</th><th>Δ/h [–]</th><th>Δ / límite</th><th class="l">Estado</th></tr>
@@ -1526,35 +1540,39 @@ function htmlGraficos(props, modal, esp){
 function tablasExportables(R){
   const {datos:d, props:p, modal:md, esp} = R, N = p.N, T = [];
   const pisosDesc = Array.from({length:N}, (_, k) => N - 1 - k);   // del techo a la base, como en pantalla
+  const sec = x => { T.filter(t => !t.sec).forEach(t => t.sec = x); };   // sección del programa a la que pertenecen las tablas recién agregadas
   T.push({id:"datos_entrada", titulo:"Datos de entrada",
     enc:["Dato", "Valor", "Unidad"],
-    filas:[["N", N, "-"], ["Grado", d.grado, "-"], ["a", d.a_cm, "cm"], ["beta", d.beta, "-"],
+    filas:[["N", N, "-"], ["Grado", d.grado, "-"], ["a", d.a_cm, "cm"], ["β", d.beta, "-"],
            ["Modos considerados", md.nc, "-"], ["Normas", d.normas.map(k => NORMAS_NOMBRE[k]).join(" + "), "-"],
            ["Zona", d.zona, "-"], ["Caso de suelo", d.suelo, "-"], ["Categoría", d.cat, "-"]]});
+  sec("Datos de entrada");
   T.push({id:"propiedades", titulo:"Propiedades del modelo",
     enc:["Propiedad", "Valor", "Unidad"],
-    filas:[["f'c", p.fc, "MPa"], ["Ec", p.Ec_MPa, "MPa"], ["Ec", p.Ec, "kN/m2"], ["a", p.a, "m"], ["beta", p.beta, "-"],
-           ["I = beta*a^4/12", p.I, "m4"], ["Masa total", p.masaTotal, "t"], ["P = suma(m)*g", p.P, "kN"], ["g", G_GRAV, "m/s2"]]});
+    filas:[["f'c", p.fc, "MPa"], ["Ec", p.Ec_MPa, "MPa"], ["Ec", p.Ec, "kN/m²"], ["a", p.a, "m"], ["β", p.beta, "-"],
+           ["I = β·a⁴/12", p.I, "m⁴"], ["Masa total", p.masaTotal, "t"], ["P = Σm·g", p.P, "kN"], ["g", G_GRAV, "m/s²"]]});
   T.push({id:"pisos", titulo:"Datos y rigidez por piso",
     enc:["Piso", "Cota [m]", "h [m]", "n [-]", "m [t]", "k [kN/m]"],
     filas:pisosDesc.map(i => [i + 1, p.alturas[i], p.h[i], p.n[i], p.m[i], p.k[i]])});
-  const mat = (A, nom) => ({enc:[nom].concat(A.map((_, j) => String(j + 1))), filas:A.map((f, i) => [i + 1].concat(f))});
+  const mat = (A, nom) => ({enc:[nom].concat(A.map((_, j) => "Piso " + (j + 1))), filas:A.map((f, i) => ["Piso " + (i + 1)].concat(f))});
   T.push({id:"matriz_M", titulo:"Matriz de masas M [t]", ...mat(p.M, "M [t]")});
   T.push({id:"matriz_K", titulo:"Matriz de rigidez K [kN/m]", ...mat(p.K, "K [kN/m]")});
+  sec("a) Propiedades");
   T.push({id:"modal", titulo:"Análisis modal",
-    enc:["Modo", "omega [rad/s]", "f [Hz]", "T [s]", "Gamma [t^0.5]", "M* [t]", "M*/suma(m) [%]", "% acumulado [%]", "Considerado"],
-    filas:md.w.map((_, j) => [j + 1, md.w[j], md.f[j], md.T[j], md.Gam[j], md.Mst[j], md.pct[j], md.pctAc[j], j < md.nc ? "sí" : "no"])
-      .concat([["T* [s]", md.Tstar, "modo " + (md.iStar + 1), "", "", "", "", "", ""],
-               ["Modos mínimos para 90 %", md.n90, "", "", "", "", "", "", ""]])});
-  T.push({id:"matriz_Phi", titulo:"Matriz modal Phi normalizada (Phi^T M Phi = I) [1/t^0.5]",
-    enc:["Piso"].concat(md.w.map((_, j) => "phi" + (j + 1) + " [1/t^0.5]")),
+    enc:["Modo", "ω [rad/s]", "f [Hz]", "T [s]", "Γ [√t]", "M* [t]", "M*/Σm [%]", "Acumulado [%]", "Considerado"],
+    filas:md.w.map((_, j) => [j + 1, md.w[j], md.f[j], md.T[j], md.Gam[j], md.Mst[j], md.pct[j], md.pctAc[j], j < md.nc ? "sí" : "no"])});
+  T.push({id:"periodo_T", titulo:"Período T* y número mínimo de modos", enc:["Dato", "Valor", "Unidad"],
+    filas:[["T*", md.Tstar, "s"], ["Modo de T* (mayor M*)", md.iStar + 1, "-"], ["Modos mínimos para el 90 % de la masa", md.n90, "-"]]});
+  T.push({id:"matriz_Phi", titulo:"Formas modales Φ (ΦᵀMΦ = I)",
+    enc:["Piso"].concat(md.w.map((_, j) => "ϕ" + (j + 1) + " [1/√t]")),
     filas:pisosDesc.map(i => [i + 1].concat(md.Phi[i]))});
   T.push({id:"comprobaciones", titulo:"Comprobaciones internas",
     enc:["Comprobación", "Error máximo [-]", "Estado"],
-    filas:[["Phi^T M Phi = I", md.errM, md.errM < TOL ? "cumple" : "no cumple"],
-           ["Phi^T K Phi = Omega (relativo a max omega^2)", md.errK, md.errK < TOL ? "cumple" : "no cumple"],
-           ["suma(M*) = suma(m) (relativo)", md.errMasa, md.errMasa < TOL ? "cumple" : "no cumple"]]
-      .concat(esp.map(e => ["Q0n = M*n*San*g, " + e.nombre + " (relativo a suma |Fn|)", e.resp.errQ0, e.resp.errQ0 < TOL ? "cumple" : "no cumple"]))});
+    filas:[["ΦᵀMΦ = I", md.errM, md.errM < TOL ? "cumple" : "no cumple"],
+           ["ΦᵀKΦ = Ω (relativo a ω² máximo)", md.errK, md.errK < TOL ? "cumple" : "no cumple"],
+           ["ΣM* = Σm (relativo)", md.errMasa, md.errMasa < TOL ? "cumple" : "no cumple"]]
+      .concat(esp.map(e => ["Q0n = M*n·San·g, " + e.nombre + " (relativo a Σ|Fn|)", e.resp.errQ0, e.resp.errQ0 < TOL ? "cumple" : "no cumple"]))});
+  sec("b) Análisis modal");
   // parámetros espectrales
   const filasPar = [];
   esp.forEach(e => {
@@ -1565,7 +1583,7 @@ function tablasExportables(R){
     add("S", s.S, "-", e.D.citaSuelo); add("T0", s.T0, "s", e.D.citaSuelo); add("T'", s.Tp, "s", e.D.citaSuelo); add("n", s.n, "-", e.D.citaSuelo);
     if (e.clave === "ds117"){
       ["Ta", "Tb", "Tc", "Td"].forEach(k => add(k, s[k], "s", e.D.citaSuelo));
-      add("alfaAA (xZ)", e.sueloZ.aAA, "cm/s2", e.D.citaSuelo); add("alfaVV (xZ)", e.sueloZ.aVV, "cm/s", e.D.citaSuelo); add("alfaDD (xZ)", e.sueloZ.aDD, "cm", e.D.citaSuelo);
+      add("αAA (×Z)", e.sueloZ.aAA, "cm/s²", e.D.citaSuelo); add("αVV (×Z)", e.sueloZ.aVV, "cm/s", e.D.citaSuelo); add("αDD (×Z)", e.sueloZ.aDD, "cm", e.D.citaSuelo);
     }
     add("p", s.p, "-", e.D.citaSuelo);
     add("I (categoría " + d.cat + ")", e.I, "-", e.D.citaI); add("R", e.R, "-", e.D.citaR); add("R0", e.R0, "-", e.D.citaR);
@@ -1573,39 +1591,49 @@ function tablasExportables(R){
   });
   T.push({id:"espectro_parametros", titulo:"Parámetros espectrales por norma", enc:["Norma", "Parámetro", "Valor", "Unidad", "Fuente"], filas:filasPar});
   T.push({id:"espectro_modos", titulo:"Valores espectrales por modo",
-    enc:["Norma", "Modo", "T [s]", "Forma espectral (alfa [-] o Sae [cm/s2])", "Sa [g]", "Sd reducido [cm]", "Considerado"],
+    enc:["Norma", "Modo", "T [s]", "α [-] o Sae [cm/s²]", "Sa [g]", "Sd [cm]", "Considerado"],
     filas:esp.flatMap(e => e.modos.map(m => [e.nombre, m.n, m.T, m.forma, m.Sa, m.Sd, m.n <= md.nc ? "sí" : "no"]))});
-  T.push({id:"respuesta_por_modo", titulo:"Respuesta por modo (antes de combinar)",
-    enc:["Norma", "Modo", "Gamma [t^0.5]", "Sd [cm]", "z = Gamma*Sd [cm]", "u techo [cm]", "Q0n [kN]", "M*n*San*g [kN]", "M0n [kN*m]"],
+  sec("c) Espectros");
+  T.push({id:"respuesta_por_modo", titulo:"Respuesta de cada modo",
+    enc:["Norma", "Modo", "Γ [√t]", "Sd [cm]", "z = Γ·Sd [cm]", "u techo [cm]", "Q0n [kN]", "M*n·San·g [kN]", "M0n [kN·m]"],
     filas:esp.flatMap(e => e.resp.porModo.map(m => [e.nombre, m.n, m.Gam, m.Sd, m.z, m.u[N - 1], m.Q0, m.Q0chk, m.M0]))});
-  T.push({id:"respuesta_srss_pisos", titulo:"Respuesta combinada SRSS por piso (sin escalar)",
-    enc:["Norma", "Piso", "Cota [m]", "h [m]", "u [cm]", "Delta [cm]", "Delta/h [-]", "F [kN]", "V [kN]"],
+  T.push({id:"respuesta_piso_modo", titulo:"Respuesta de cada piso en cada modo",
+    enc:["Norma", "Modo", "Piso", "u [cm]", "F [kN]", "V [kN]"],
+    filas:esp.flatMap(e => e.resp.porModo.flatMap(m => pisosDesc.map(i => [e.nombre, m.n, i + 1, m.u[i], m.F[i], m.V[i]])))});
+  T.push({id:"respuesta_srss_pisos", titulo:"Respuesta combinada por piso (SRSS)",
+    enc:["Norma", "Piso", "Cota [m]", "h [m]", "u [cm]", "Δ [cm]", "Δ/h [-]", "F [kN]", "V [kN]"],
     filas:esp.flatMap(e => pisosDesc.map(i => [e.nombre, i + 1, p.alturas[i], p.h[i], e.resp.u[i], e.resp.d[i], e.resp.ratio[i], e.resp.F[i], e.resp.V[i]]))});
-  T.push({id:"respuesta_resumen", titulo:"Resumen de respuesta (SRSS y ABSSUM)",
-    enc:["Norma", "Q0 SRSS [kN]", "Q0/P SRSS [-]", "u techo SRSS [cm]", "M0 SRSS [kN*m]", "Q0 ABSSUM [kN]", "u techo ABSSUM [cm]", "P [kN]"],
+  T.push({id:"respuesta_resumen", titulo:"Resultados globales (SRSS y ABSSUM)",
+    enc:["Norma", "Q0 SRSS [kN]", "Q0/P SRSS [-]", "u techo SRSS [cm]", "M0 SRSS [kN·m]", "Q0 ABSSUM [kN]", "u techo ABSSUM [cm]", "P [kN]"],
     filas:esp.map(e => [e.nombre, e.resp.Q0, e.resp.Q0P, e.resp.u[N - 1], e.resp.M0, e.resp.Q0abs, e.resp.uTechoAbs, p.P])});
+  sec("d) Respuesta SRSS");
   T.push({id:"verificacion_corte", titulo:"Verificación de corte basal",
-    enc:["Norma", "Q0 [kN]", "Qmín [kN]", "Cmáx [-]", "Qmáx [kN]", "Resultado", "Factor obligatorio (desplazamientos y solicitaciones) [-]", "Factor opcional solo solicitaciones [-]", "Cláusula"],
+    enc:["Norma", "Q0 [kN]", "Qmín [kN]", "Cmáx [-]", "Qmáx [kN]", "Resultado", "Factor obligatorio (todo) [-]", "Factor opcional (fuerzas) [-]", "Fuente"],
     filas:esp.map(e => { const v = e.verif;
       return [e.nombre, e.resp.Q0, v.Qmin, v.Cmax, v.Qmax,
-        v.caso === "ok" ? "CUMPLE" : v.caso === "bajo" ? "Q0 < Qmín: se escala" : "Q0 > Qmáx: se puede reducir",
+        v.caso === "ok" ? "Entre Qmín y Qmáx" : v.caso === "bajo" ? "Q0 < Qmín: se amplifica" : "Q0 > Qmáx: se puede reducir",
         v.fSol, v.fOpc ?? "", VERIF_NORMA[e.clave].citaQ]; })});
-  T.push({id:"verificacion_deriva", titulo:"Verificación de deriva de entrepiso (desplazamientos de diseño)",
-    enc:["Norma", "Piso", "h [m]", "u diseño [cm]", "Delta diseño [cm]", "Límite [cm]", "Delta/h [-]", "Límite Delta/h [-]", "Estado", "F diseño [kN]", "V diseño [kN]"],
+  T.push({id:"verificacion_deriva", titulo:"Verificación de deriva por piso",
+    enc:["Norma", "Piso", "h [m]", "u [cm]", "Δ [cm]", "Límite [cm]", "Δ/h [-]", "Límite Δ/h [-]", "Estado", "F [kN]", "V [kN]"],
     filas:esp.flatMap(e => pisosDesc.map(i => { const v = e.verif;
-      return [e.nombre, i + 1, p.h[i], v.uDis[i], v.dDis[i], v.limite[i], v.ratio[i], VERIF_NORMA[e.clave].lim, v.cumplePiso[i] ? "CUMPLE" : "NO CUMPLE", v.FDis[i], v.VDis[i]]; }))
-      .concat(esp.map(e => [e.nombre, "Global", "", "", "", "", e.verif.ratio[e.verif.iMax], VERIF_NORMA[e.clave].lim, e.verif.cumpleDeriva ? "CUMPLE" : "NO CUMPLE", "", ""]))});
+      return [e.nombre, i + 1, p.h[i], v.uDis[i], v.dDis[i], v.limite[i], v.ratio[i], VERIF_NORMA[e.clave].lim, v.cumplePiso[i] ? "CUMPLE" : "NO CUMPLE", v.FDis[i], v.VDis[i]]; }))});
+  T.push({id:"deriva_maxima", titulo:"Deriva máxima por norma", enc:["Norma", "Δ/h máxima [-]", "Piso", "Límite Δ/h [-]", "Estado", "Fuente"],
+    filas:esp.map(e => [e.nombre, e.verif.ratio[e.verif.iMax], e.verif.iMax + 1, VERIF_NORMA[e.clave].lim, e.verif.cumpleDeriva ? "CUMPLE" : "NO CUMPLE", VERIF_NORMA[e.clave].citaD + (VERIF_NORMA[e.clave].material ? " (hormigón armado)" : "")])});
+  sec("e) Verificaciones");
   T.push({id:"trazabilidad", titulo:"Trazabilidad normativa",
-    enc:["Norma", "Parámetro", "Valor usado", "Fuente (norma, artículo / tabla)", "Nota"], filas:filasTrazabilidad(R)});
+    enc:["Norma", "Tema", "Parámetro", "Valor usado", "Fuente (norma, artículo o tabla)", "Nota"], filas:filasTrazabilidad(R)});
+  sec("h) Trazabilidad");
   // curva del espectro para graficar en Excel
   // Paso de 0.01 s; si eso diera más de 1000 filas (T1 muy largo), se agranda el paso en múltiplos de 0.01 s.
   const Tmax = Math.max(3, Math.ceil(md.T[0] * 1.25 * 2) / 2);
   // 1000 filas = 999 intervalos, porque se incluye T = 0.
   const paso = Math.max(1, Math.ceil(Tmax / 0.01 / 999 - 1e-9)) / 100;
   const Ts = []; for (let i = 0; i * paso <= Tmax + 1e-9; i++) Ts.push(Math.round(i * paso * 100) / 100);
-  T.push({id:"espectro_curvas", titulo:"Curvas de espectro de diseño Sa(T) cada " + fmt(paso, 2) + " s",
+  T.push({id:"espectro_curvas", titulo:"Curvas Sa(T) cada " + fmt(paso, 2) + " s",
     enc:["T [s]"].concat(esp.map(e => "Sa " + e.nombre + " [g]")),
     filas:Ts.map(t => [t].concat(esp.map(e => e.Sa_g(t))))});
+  sec("f) Gráficos");
+  T.forEach((t, k) => t.num = k + 1);
   return T;
 }
 
@@ -1614,7 +1642,7 @@ function celdaCSV(v, fmtCSV){
   let s;
   if (typeof v === "number"){
     if (!isFinite(v)) return "";
-    s = Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(12)));
+    s = Number.isInteger(v) ? String(v) : String(Number(v.toPrecision($("cifrasCSV") ? Number($("cifrasCSV").value) : 6)));
     if (fmtCSV === "es") s = s.replace(".", ",");
   } else s = String(v);
   const sep = fmtCSV === "es" ? ";" : ",";
@@ -1625,11 +1653,14 @@ function tablaACSV(t, fmtCSV){
   const sep = fmtCSV === "es" ? ";" : ",";
   return [t.enc].concat(t.filas).map(f => f.map(c => celdaCSV(c, fmtCSV)).join(sep)).join("\r\n");
 }
+// Encabezado del archivo: qué es, cuándo se generó y con qué datos.
 function encabezadoArchivo(fmtCSV){
-  const sep = fmtCSV === "es" ? ";" : ",";
-  return [["Programa de análisis modal espectral – Tarea 3 Ingeniería Sísmica"], ["Generado", new Date().toLocaleString("es-CL")]]
-    .map(f => f.map(c => celdaCSV(c, fmtCSV)).join(sep)).join("\r\n");
+  const d = ULTIMO.datos;
+  return [["Análisis modal espectral – Tarea 3 Ingeniería Sísmica"], ["Generado", new Date().toLocaleString("es-CL")],
+    ["Edificio", `${d.N} pisos, ${d.grado}, columnas de ${fmtAuto(d.a_cm)} cm`], ["Sismo", `Zona ${d.zona}, suelo caso ${d.suelo}, categoría ${d.cat}`]]
+    .map(f => f.map(c => celdaCSV(c, fmtCSV)).join(fmtCSV === "es" ? ";" : ",")).join("\r\n");
 }
+const tituloTabla = t => `Tabla ${t.num}. ${t.titulo}`;
 function descargar(nombre, texto){
   const blob = new Blob(["﻿" + texto], {type:"text/csv;charset=utf-8"});   // BOM: Excel reconoce UTF-8
   const a = document.createElement("a");
@@ -1640,26 +1671,29 @@ function descargar(nombre, texto){
 function exportarTabla(id){
   if (!ULTIMO) return;
   const fmtCSV = $("fmtCSV").value, t = tablasExportables(ULTIMO).find(x => x.id === id);
-  descargar(`tarea3_${id}.csv`, encabezadoArchivo(fmtCSV) + "\r\n\r\n" + celdaCSV(t.titulo, fmtCSV) + "\r\n" + tablaACSV(t, fmtCSV));
+  descargar(`tarea3_${id}.csv`, encabezadoArchivo(fmtCSV) + "\r\n\r\n" + celdaCSV(tituloTabla(t), fmtCSV) + "\r\n" + tablaACSV(t, fmtCSV));
 }
 function exportarTodo(){
   if (!ULTIMO) return;
   const fmtCSV = $("fmtCSV").value;
-  const cuerpo = tablasExportables(ULTIMO).map(t => celdaCSV(t.titulo, fmtCSV) + "\r\n" + tablaACSV(t, fmtCSV)).join("\r\n\r\n");
-  descargar("tarea3_todas_las_tablas.csv", encabezadoArchivo(fmtCSV) + "\r\n\r\n" + cuerpo);
+  const sep = fmtCSV === "es" ? ";" : ",", ts = tablasExportables(ULTIMO);
+  const fila = f => f.map(c => celdaCSV(c, fmtCSV)).join(sep);
+  const indice = [fila(["ÍNDICE"]), fila(["Tabla", "Sección", "Contenido"])].concat(ts.map(t => fila([t.num, t.sec, t.titulo]))).join("\r\n");
+  const cuerpo = ts.map((t, k) => (k === 0 || ts[k-1].sec !== t.sec ? fila(["[ " + t.sec.toUpperCase() + " ]"]) + "\r\n\r\n" : "") + fila([tituloTabla(t)]) + "\r\n" + tablaACSV(t, fmtCSV)).join("\r\n\r\n");
+  descargar("tarea3_todas_las_tablas.csv", [encabezadoArchivo(fmtCSV), indice, cuerpo].join("\r\n\r\n"));
 }
 function htmlExportar(R){
-  const ts = tablasExportables(R);
+  const ts = tablasExportables(R), secs = [...new Set(ts.map(t => t.sec))];
   return `<h3 class="sec">g) Exportar tablas a CSV (Excel)</h3>
-  <p class="small">Cada archivo lleva las unidades en los encabezados y los valores con toda su precisión (12 cifras significativas).
-  Para Excel en español use el formato «;» con coma decimal. Si Excel muestra todo en una columna, pruebe el otro formato.</p>
-  <div class="btns" style="align-items:center">
-    <label for="fmtCSV" style="font-size:13.5px">Formato:</label>
-    <select id="fmtCSV" style="padding:6px"><option value="es">Excel en español (separador ; y coma decimal)</option><option value="int">Internacional (separador , y punto decimal)</option></select>
-    <button type="button" class="primary" onclick="exportarTodo()">Descargar todas las tablas (un archivo)</button>
+  <div class="exporta">
+    <label>Formato <select id="fmtCSV"><option value="es">Excel en español (coma decimal)</option><option value="int">Internacional (punto decimal)</option></select></label>
+    <label>Precisión <select id="cifrasCSV"><option value="6">6 cifras (más fácil de leer)</option><option value="12">12 cifras (completa)</option></select></label>
+    <button type="button" class="primary" onclick="exportarTodo()">Descargar todo en un archivo</button>
   </div>
-  <p class="small" style="margin:10px 0 4px">O descargue una tabla a la vez:</p>
-  <div class="btns">${ts.map(t => `<button type="button" onclick="exportarTabla('${t.id}')" title="${esc(t.titulo)}">${esc(t.titulo)}</button>`).join("")}</div>`;
+  <p class="small">El archivo parte con un índice y agrupa las tablas por sección; las curvas del espectro van al final porque son largas. Las unidades van en los encabezados. Si Excel muestra todo en una sola columna, pruebe el otro formato.</p>
+  <p class="rotulo">O descargue una sola tabla</p>
+  <div class="tablewrap"><table class="exptab"><tr><th class="l">Sección</th><th class="l">Tablas (clic para descargar)</th></tr>
+  ${secs.map(x => `<tr><td class="l">${x}</td><td class="l">${ts.filter(t => t.sec === x).map(t => `<button type="button" onclick="exportarTabla('${t.id}')" title="Descargar tarea3_${t.id}.csv">${t.num}. ${esc(t.titulo)}</button>`).join("")}</td></tr>`).join("")}</table></div>`;
 }
 
 /* =====================================================================
@@ -1671,134 +1705,160 @@ const CITA_EXTRA = {
   n2026: {modos:"NCh433:2026, 6.3.2", comb:"NCh433:2026, 6.3.5.2: CQC"}
 };
 
-function filasTrazabilidad(R){
-  const {datos:d, props:p, modal:md, esp} = R, F = [];
-  const add = (norma, par, val, fuente, nota) => F.push([norma, par, val, fuente, nota || ""]);
-  add("Todas", "f'c (" + p.grado + ")", fmt(p.fc,0) + " MPa", NORMA.citaGrados, "");
-  add("Todas", "Grado mínimo para H.A.", "G17", NORMA.citaGradoMin, "validación de la entrada");
-  add("Todas", "Ec = 4700·√f'c", fmt(p.Ec_MPa,1) + " MPa", "ACI 318S-08 8.5.1 (adoptado por D.S. 60) · ACI 318-19 19.2.2.1(b) (adoptado por NCh430:2026)", "hormigón de peso normal");
-  for (const e of esp){
-    const D = e.D, s = e.suelo, V = VERIF_NORMA[e.clave], C = CITA_EXTRA[e.clave], n = e.nombre;
-    add(n, "A0 (zona " + d.zona + ")", fmt(e.A0,2) + " g", D.citaA0);
-    if (e.Z !== undefined) add(n, "Z (zona " + d.zona + ")", fmt(e.Z,2), D.citaA0, "multiplica αAA, αVV y αDD");
-    add(n, "I (categoría " + d.cat + ")", fmt(e.I,1), D.citaI);
-    add(n, "Tipo de suelo (caso " + d.suelo + ")", e.tipoSuelo, "Enunciado, 1.2 (tabla de equivalencias)");
-    add(n, "S", fmt(s.S,2), D.citaSuelo, e.clave === "n2026" ? "entra en Sa, Qmín y Cmáx" : "solo entra en Cmáx");
-    add(n, "T0", fmt(s.T0,2) + " s", D.citaSuelo, "usado en R*" + (e.clave !== "ds117" ? " y en α" : ""));
-    add(n, "T' · n", fmt(s.Tp,2) + " s · " + fmt(s.n,2), D.citaSuelo, "no se usan en el análisis modal");
-    if (e.clave === "ds117"){
-      add(n, "Ta · Tb · Tc · Td", [s.Ta, s.Tb, s.Tc, s.Td].map(x => fmt(x,2)).join(" · ") + " s", D.citaSuelo);
-      add(n, "αAA · αVV · αDD (sin Z)", fmt(s.aAA,0) + " · " + fmt(s.aVV,1) + " · " + fmt(s.aDD,1), D.citaSuelo, "cm/s², cm/s, cm");
-      add(n, "p (tramo de velocidad)", fmt(s.p,1), D.citaSuelo);
-    } else add(n, "p (exponente de α)", fmt(s.p,1), D.citaSuelo);
-    add(n, "R · R0", e.R + " · " + e.R0, D.citaR);
-    add(n, "R* = 1 + T*/(0.10·T0 + T*/R0)", fmt(e.Rst,4) + " (T* = " + fmt(e.Tstar,4) + " s)", D.citaRst);
-    add(n, "Espectro de diseño Sa", e.clave === "of96" ? "I·A0·α/R*" : e.clave === "n2026" ? "I·S·A0·α/R*" : "Sae·I/R*", D.citaSa);
-    add(n, "Desplazamiento espectral", "Sd = Sa·g·Tn²/(4π²)", D.citaSd);
-    add(n, "Masa mínima de los modos", "≥ 90 % (se usan " + md.nc + " modos: " + fmt(md.pctConsiderado,2) + " %)", C.modos);
-    add(n, "Combinación modal", "SRSS (programa) · CQC (norma)", C.comb, "SRSS según el enunciado, 1.3 d)");
-    add(n, V.QminTxt, fmt(e.verif.Qmin,2) + " kN", V.citaQ);
-    add(n, V.CmaxTxt + " · Qmáx = I·Cmáx·P", fmt(e.verif.Cmax,4) + " · " + fmt(e.verif.Qmax,2) + " kN", V.citaQ);
-    add(n, "Escalamiento por corte", e.verif.caso === "bajo" ? "Qmín/Q0 = " + fmt(e.verif.fSol,4) + " (obligatorio)" : e.verif.caso === "sobre" ? "Qmáx/Q0 = " + fmt(e.verif.fOpc,4) + " (opcional, solo solicitaciones)" : "no corresponde (1.0)", V.citaQ);
-    add(n, "Límite de deriva", fmtAuto(V.lim) + "·h", V.citaD, "centro de masas, espectro reducido, sin amplificar");
-  }
-  return F;
+// Parámetros normativos agrupados por tema. vals: una celda por norma elegida, [valor, fuente] (null = no se usa).
+// De aquí salen la tabla de la sección h) y la del CSV.
+function gruposTrazabilidad(R){
+  const {datos:d, modal:md, esp} = R;
+  const por = f => esp.map(f), V = e => VERIF_NORMA[e.clave], es117 = e => e.clave === "ds117";
+  const suelo = (k, u, dec) => por(e => e.suelo[k] === undefined ? null : [fmt(e.suelo[k], dec ?? 2) + (u ? " " + u : ""), e.D.citaSuelo]);
+  const g = [
+    ["Acción sísmica", [
+      ["Aceleración A0 (zona " + d.zona + ")", por(e => [fmt(e.A0,2) + " g", e.D.citaA0]), ""],
+      ["Factor Z (zona " + d.zona + ")", por(e => e.Z === undefined ? null : [fmt(e.Z,2), e.D.citaA0]), "multiplica αAA, αVV y αDD"],
+      ["Importancia I (categoría " + d.cat + ")", por(e => [fmt(e.I,1), e.D.citaI]), ""]]],
+    ["Suelo", [
+      ["Tipo de suelo (caso " + d.suelo + ")", por(e => [e.tipoSuelo, "Enunciado, 1.2 (tabla de equivalencias)"]), ""],
+      ["S", suelo("S"), "en 2026 entra en Sa, Qmín y Qmáx; en las otras, solo en Qmáx"],
+      ["T0", suelo("T0", "s"), "se usa en R*; también en α (Of.96 y 2026)"],
+      ["p", suelo("p", "", 1), "en el D.S. 117 es el exponente del tramo de velocidad; en las otras, el de α"],
+      ["Ta · Tb · Tc · Td", por(e => es117(e) ? [["Ta","Tb","Tc","Td"].map(k => fmt(e.suelo[k],2)).join(" · ") + " s", e.D.citaSuelo] : null), ""],
+      ["αAA · αVV · αDD (sin Z)", por(e => es117(e) ? [fmt(e.suelo.aAA,0) + " · " + fmt(e.suelo.aVV,1) + " · " + fmt(e.suelo.aDD,1), e.D.citaSuelo] : null), "en cm/s², cm/s y cm"],
+      ["T' · n", por(e => [fmt(e.suelo.Tp,2) + " s · " + fmt(e.suelo.n,2), e.D.citaSuelo]), "no se usan en el análisis modal"]]],
+    ["Espectro de diseño", [
+      ["R · R0", por(e => [e.R + " · " + e.R0, e.D.citaR]), "marcos de hormigón armado"],
+      ["R* = 1 + T*/(0.10·T0 + T*/R0)", por(e => [fmt(e.Rst,4), e.D.citaRst]), "con T* = " + fmt(md.Tstar,4) + " s"],
+      ["Aceleración Sa", por(e => [e.clave === "of96" ? "I·A0·α/R*" : e.clave === "n2026" ? "I·S·A0·α/R*" : "I·Sae/R*", e.D.citaSa.split(": Sa")[0]]), "en el D.S. 117, el primer tramo es una recta de A0 a αAA, leída de la figura del Art. 13"],
+      ["Desplazamiento Sd", por(e => ["Sa·g·Tn²/(4π²)", e.D.citaSd]), ""]]],
+    ["Combinación de modos", [
+      ["Masa mínima de los modos", por(e => ["≥ 90 %", CITA_EXTRA[e.clave].modos]), "se usan " + md.nc + " modos: " + fmt(md.pctConsiderado,2) + " %"],
+      ["Método de combinación", por(e => ["SRSS", CITA_EXTRA[e.clave].comb]), "la norma exige CQC; se usa SRSS según el enunciado, 1.3 d)"]]],
+    ["Corte basal", [
+      ["Qmín", por(e => [V(e).QminTxt.replace("Qmín = ", "") + " = " + fmt(e.verif.Qmin,2) + " kN", V(e).citaQ]), ""],
+      ["Qmáx", por(e => ["0.35·I·S·A0·P/g = " + fmt(e.verif.Qmax,2) + " kN", V(e).citaQ]), "0.35 para R = 7"],
+      ["Factor de corrección", por(e => [e.verif.caso === "bajo" ? "Qmín/Q0 = " + fmt(e.verif.fSol,4) : e.verif.caso === "sobre" ? "Qmáx/Q0 = " + fmt(e.verif.fOpc,4) : "no corresponde", V(e).citaQ]), "Qmín/Q0 es obligatorio y para todo; Qmáx/Q0 es opcional y solo para fuerzas"]]],
+    ["Deriva de entrepiso", [
+      ["Límite de Δ", por(e => [fmtAuto(V(e).lim) + "·h" + (V(e).material ? " (hormigón armado)" : ""), V(e).citaD]), "en 2026 depende del material; en Of.96 y D.S. 117 es igual para todos"],
+      ["Desplazamiento usado", por(e => ["el del espectro reducido por R*", V(e).citaD]), "en el centro de masas; amplificado solo si Q0 < Qmín"]]]
+  ];
+  return g.map(([t, f]) => [t, f.filter(x => x[1].some(Boolean))]);
 }
-
+function trazasMaterial(p){
+  return [["f'c (" + p.grado + ")", fmt(p.fc,0) + " MPa", NORMA.citaGrados, ""],
+    ["Grado mínimo para hormigón armado", "G17", NORMA.citaGradoMin, "se usa para validar los datos"],
+    ["Ec = 4700·√f'c", fmt(p.Ec_MPa,1) + " MPa", "ACI 318S-08 8.5.1 (adoptado por D.S. 60) · ACI 318-19 19.2.2.1(b) (adoptado por NCh430:2026)", "hormigón de peso normal"]];
+}
+function filasTrazabilidad(R){      // formato de lista, para el CSV
+  const G = gruposTrazabilidad(R);
+  return trazasMaterial(R.props).map(f => ["Todas", "Material"].concat(f))
+    .concat(R.esp.flatMap((e, k) => G.flatMap(([t, fs]) => fs.filter(f => f[1][k]).map(f => [e.nombre, t, f[0], f[1][k][0], f[1][k][1], f[2]]))));
+}
 function htmlTrazabilidad(R){
-  const F = filasTrazabilidad(R);
+  const n = R.esp.length;
   return `<h3 class="sec">h) Trazabilidad normativa</h3>
-  <p class="small">Cada parámetro normativo usado en este cálculo, con su valor y la norma, artículo o tabla de donde proviene.</p>
-  <div class="tablewrap"><table><tr><th class="l">Norma</th><th class="l">Parámetro</th><th class="l">Valor usado</th><th class="l">Fuente (norma, artículo / tabla)</th><th class="l">Nota</th></tr>
-  ${F.map(f => `<tr>${f.map((c, k) => `<td class="l${k >= 3 ? " small" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}
-  </table></div>`;
+  <p class="small">De dónde sale cada valor normativo. En cada celda: arriba, el valor usado; abajo, la norma y el artículo o tabla.</p>
+  <p class="rotulo">Material (igual para todas las normas)</p>
+  <div class="tablewrap"><table class="traza"><tr><th class="l">Parámetro</th><th class="l">Valor y fuente</th><th class="l">Nota</th></tr>
+  ${trazasMaterial(R.props).map(f => `<tr><td class="l">${esc(f[0])}</td><td class="l"><b>${esc(f[1])}</b><span class="fte">${esc(f[2])}</span></td><td class="l small">${esc(f[3])}</td></tr>`).join("")}</table></div>
+  ${gruposTrazabilidad(R).map(([t, fs]) => `<p class="rotulo">${t}</p>
+  <div class="tablewrap"><table class="traza n${n}"><tr><th class="l">Parámetro</th>${R.esp.map(e => `<th class="l">${e.nombre}</th>`).join("")}<th class="l">Nota</th></tr>
+  ${fs.map(f => `<tr><td class="l">${esc(f[0])}</td>${f[1].map(c => `<td class="l">${c ? `<b>${esc(c[0])}</b><span class="fte">${esc(c[1])}</span>` : '<span class="small">no se usa</span>'}</td>`).join("")}<td class="l small">${esc(f[2])}</td></tr>`).join("")}</table></div>`).join("")}`;
 }
 
 /* ---------- memoria de cálculo ---------- */
-function nf(x, sig){                       // número con cifras significativas y coma decimal
+function nf(x, sig){                       // número con cifras significativas y punto decimal
   if (x === null || x === undefined || !isFinite(x)) return "–";
-  sig = sig || 6;
+  sig = sig || 5;
   if (x === 0) return "0";
   const ax = Math.abs(x);
-  if (ax >= 1e6 || ax < 1e-4) return x.toExponential(sig - 1).replace("e+", "·10^").replace("e", "·10^");
+  if (ax >= 1e6 || ax < 1e-4) return String(Number(x.toPrecision(sig)).toExponential()).replace(/e\+?(-?\d+)/, "·10<sup>$1</sup>");
   return Number(x.toPrecision(sig)).toLocaleString("en-US", {maximumFractionDigits:10, useGrouping:false});
 }
-function par(x){ return x < 0 ? "(" + nf(x) + ")" : nf(x); }
+function par(x){ const t = nf(x); return x < 0 || t.includes("<sup>") ? "(" + t + ")" : t; }
+// Tabla de pasos: cada fila = [título, fórmula, valores reemplazados, resultado, cita].
+function tablaPasos(filas){
+  return `<div class="tablewrap"><table class="memo"><tr><th class="l">Paso</th><th class="l">Fórmula</th><th class="l">Con los valores</th><th class="l">Resultado</th></tr>
+  ${filas.map(f => `<tr><td class="l">${f[0]}${f[4] ? `<span class="fte">${f[4]}</span>` : ""}</td><td class="l fx">${f[1]}</td><td class="l fx">${f[2]}</td><td class="l"><b>${f[3]}</b></td></tr>`).join("")}</table></div>`;
+}
+const raizSum = xs => { const t = xs.map(x => par(x) + "<sup>2</sup>"); return `√<span class="raiz">${(t.length > 3 ? [t[0], t[1], "…", t[t.length-1]] : t).join(" + ")}</span>`; };
 
 function memoriaModo(R, e, j){
-  const {props:p, modal:md} = R, N = p.N, s = e.suelo, m = e.modos[j], T = m.T;
-  const phi = md.Phi.map(f => f[j]);
-  let h = `<h4>Modo ${j+1} – ${e.nombre}</h4><ol class="memo">`;
-  h += `<li><b>Valor propio</b> (K ϕ = ω² M ϕ, Cholesky + Jacobi): ω${j+1}² = ${nf(md.w2[j],8)} rad²/s²<br>
-   ω${j+1} = √${nf(md.w2[j],8)} = <b>${nf(md.w[j])} rad/s</b>;
-   f${j+1} = ω/(2π) = ${nf(md.w[j])}/(2π) = <b>${nf(md.f[j])} Hz</b>;
-   T${j+1} = 2π/ω = 2π/${nf(md.w[j])} = <b>${nf(T)} s</b></li>`;
-  h += `<li><b>Forma modal</b> ϕ${j+1} (piso 1 → ${N}) = [${phi.map(x => nf(x,5)).join("; ")}] 1/√t<br>
-   Normalización ϕᵀMϕ = Σ mᵢ·ϕᵢ² = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x) + "²").join(" + ")} = <b>${nf(phi.reduce((a, x, i) => a + p.m[i] * x * x, 0), 8)}</b> ✓</li>`;
-  h += `<li><b>Factor de participación</b> Γ${j+1} = ϕᵀ M 1 = Σ mᵢ·ϕᵢ = ${phi.map((x, i) => nf(p.m[i]) + "·" + par(x)).join(" + ")} = <b>${nf(md.Gam[j])} t^½</b></li>`;
-  h += `<li><b>Masa modal efectiva</b> M*${j+1} = Γ² = ${par(md.Gam[j])}² = <b>${nf(md.Mst[j])} t</b> → ${nf(md.Mst[j])} / ${nf(p.masaTotal)} = <b>${nf(md.pct[j],4)} %</b> de la masa total</li>`;
-  h += `<li><b>Factor R*</b> (${e.D.citaRst}): T* = ${nf(e.Tstar)} s (modo ${md.iStar+1}), T0 = ${nf(s.T0)} s, R0 = ${e.R0}<br>
-   R* = 1 + T*/(0.10·T0 + T*/R0) = 1 + ${nf(e.Tstar)}/(0.10·${nf(s.T0)} + ${nf(e.Tstar)}/${e.R0}) = <b>${nf(e.Rst)}</b></li>`;
+  const {props:p, modal:md} = R, N = p.N, s = e.suelo, m = e.modos[j], T = m.T, phi = md.Phi.map(f => f[j]);
+  const cita = e.D.citaSa.split(": Sa")[0], r = T / s.T0, k = j + 1;
+  const w = `ω<sub>${k}</sub>`, t2 = frac("T<sub>n</sub><sup>2</sup>", "4π<sup>2</sup>");
+  let h = `<h4 class="memot">Parte 1 · Modo ${k} con ${e.nombre}</h4>
+  <p class="rotulo">1.1 Forma modal y masa que mueve</p>
+  <p class="small">La forma modal ϕ sale de (K − ω²M)ϕ = 0. Con ella se suman los productos de cada piso:</p>
+  <div class="tablewrap"><table><tr><th>Piso i</th><th>m<sub>i</sub> [t]</th><th>ϕ<sub>i</sub> [1/√t]</th><th>m<sub>i</sub>·ϕ<sub>i</sub></th><th>m<sub>i</sub>·ϕ<sub>i</sub><sup>2</sup></th></tr>
+  ${phi.map((x, i) => `<tr><td>${i+1}</td><td>${nf(p.m[i])}</td><td>${nf(x)}</td><td>${nf(p.m[i]*x)}</td><td>${nf(p.m[i]*x*x)}</td></tr>`).reverse().join("")}
+  <tr class="tot"><td>Suma</td><td>${nf(p.masaTotal)}</td><td></td><td>Γ = ${nf(md.Gam[j])}</td><td>${nf(phi.reduce((a, x, i) => a + p.m[i]*x*x, 0))} ✓</td></tr></table></div>
+  <p class="small">La última columna debe sumar 1: así se normaliza la forma modal.</p>`;
+  h += tablaPasos([
+    ["Frecuencia", `${w} = √<span class="raiz">${w}<sup>2</sup></span>`, `√<span class="raiz">${nf(md.w2[j])}</span>`, nf(md.w[j]) + " rad/s"],
+    ["Período", `T = ${frac("2π", "ω")}`, frac("2π", nf(md.w[j])), nf(T) + " s"],
+    ["Masa equivalente", "M* = Γ<sup>2</sup>", par(md.Gam[j]) + "<sup>2</sup>", nf(md.Mst[j]) + " t"],
+    ["Parte de la masa total", frac("M*", "Σ m<sub>i</sub>"), frac(nf(md.Mst[j]), nf(p.masaTotal)), fmt(md.pct[j], 2) + " %"]]);
+  // espectro
+  const f = [["Factor de reducción R*", `R* = 1 + ${frac("T*", "0.10 T<sub>0</sub> + T*/R<sub>0</sub>")}`, `1 + ${frac(nf(e.Tstar), `0.10·${nf(s.T0)} + ${nf(e.Tstar)}/${e.R0}`)}`, nf(e.Rst), e.D.citaRst]];
   if (e.clave === "ds117"){
-    const sz = e.sueloZ, A0cm = e.A0 * G_CM;
-    let det;
-    if (T <= s.Ta) det = `T ≤ Ta: Sae = A0 = ${nf(e.A0)}·981 = ${nf(A0cm)} cm/s²`;
-    else if (T <= s.Tb) det = `Ta &lt; T ≤ Tb (recta): Sae = A0 + (αAA − A0)·(T − Ta)/(Tb − Ta) = ${nf(A0cm)} + (${nf(sz.aAA)} − ${nf(A0cm)})·(${nf(T)} − ${nf(s.Ta)})/(${nf(s.Tb)} − ${nf(s.Ta)})`;
-    else if (T <= s.Tc) det = `Tb &lt; T ≤ Tc (meseta): Sae = αAA = ${nf(s.aAA)}·Z = ${nf(s.aAA)}·${nf(e.Z)}`;
-    else if (T <= s.Td) det = `Tc &lt; T ≤ Td: Sae = (2π/T^p)·αVV = (2π/${nf(T)}^${nf(s.p)})·(${nf(s.aVV)}·${nf(e.Z)})`;
-    else det = `T &gt; Td: Sae = (4π²/T²)·αDD = (4π²/${nf(T)}²)·(${nf(s.aDD)}·${nf(e.Z)})`;
-    h += `<li><b>Espectro elástico</b> (${e.D.citaSa}): ${det} = <b>${nf(m.forma)} cm/s²</b></li>`;
-    h += `<li><b>Aceleración espectral de diseño</b>: Sa = Sae·I/R* = ${nf(m.forma)}·${nf(e.I)}/${nf(e.Rst)} = ${nf(m.forma * e.I / e.Rst)} cm/s² → /981 = <b>${nf(m.Sa)} g</b></li>`;
+    const sz = e.sueloZ, A = e.A0 * G_CM;
+    const c = T <= s.Tb ? ["T ≤ T<sub>b</sub>", `A<sub>0</sub> + (α<sub>AA</sub> − A<sub>0</sub>) ${frac("T", "T<sub>b</sub>")}`, `${nf(A)} + (${nf(sz.aAA)} − ${nf(A)}) ${frac(nf(T), nf(s.Tb))}`]
+      : T <= s.Tc ? ["T<sub>b</sub> &lt; T ≤ T<sub>c</sub>", "α<sub>AA</sub>", `${nf(s.aAA)}·${nf(e.Z)}`]
+      : T <= s.Td ? ["T<sub>c</sub> &lt; T ≤ T<sub>d</sub>", frac("2π α<sub>VV</sub>", "T<sup>p</sup>"), frac(`2π·${nf(s.aVV)}·${nf(e.Z)}`, `${nf(T)}<sup>${nf(s.p)}</sup>`)]
+      : ["T &gt; T<sub>d</sub>", frac("4π<sup>2</sup> α<sub>DD</sub>", "T<sup>2</sup>"), frac(`4π<sup>2</sup>·${nf(s.aDD)}·${nf(e.Z)}`, `${nf(T)}<sup>2</sup>`)];
+    f.push([`Aceleración elástica, tramo ${c[0]}`, `S<sub>ae</sub> = ${c[1]}`, c[2], nf(m.forma) + " cm/s²", cita]);
+    f.push(["Aceleración de diseño", `S<sub>a</sub> = ${frac("I S<sub>ae</sub>", "R* g")}`, frac(`${nf(e.I)}·${nf(m.forma)}`, `${nf(e.Rst)}·981`), nf(m.Sa) + " g", cita]);
   } else {
-    const r = T / s.T0;
-    h += `<li><b>Factor de amplificación</b> (${e.D.citaSa}): α = [1 + 4.5·(Tn/T0)^p]/[1 + (Tn/T0)³] = [1 + 4.5·(${nf(T)}/${nf(s.T0)})^${nf(s.p)}]/[1 + (${nf(T)}/${nf(s.T0)})³]
-      = [1 + 4.5·${nf(Math.pow(r, s.p))}]/[1 + ${nf(r ** 3)}] = <b>${nf(m.forma)}</b></li>`;
-    h += e.clave === "of96"
-      ? `<li><b>Aceleración espectral de diseño</b>: Sa = I·A0·α/R* = ${nf(e.I)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`
-      : `<li><b>Aceleración espectral de diseño</b>: Sa = I·S·A0·α/R* = ${nf(e.I)}·${nf(s.S)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`;
+    f.push(["Factor de amplificación", `α = ${frac("1 + 4.5 (T/T<sub>0</sub>)<sup>p</sup>", "1 + (T/T<sub>0</sub>)<sup>3</sup>")}`, frac(`1 + 4.5·(${nf(T)}/${nf(s.T0)})<sup>${nf(s.p)}</sup>`, `1 + (${nf(T)}/${nf(s.T0)})<sup>3</sup>`), nf(m.forma), cita]);
+    const c26 = e.clave === "n2026";
+    f.push(["Aceleración de diseño", `S<sub>a</sub> = ${frac(c26 ? "I S A<sub>0</sub> α" : "I A<sub>0</sub> α", "R*")}`, frac(`${nf(e.I)}·${c26 ? nf(s.S) + "·" : ""}${nf(e.A0)}·${nf(m.forma)}`, nf(e.Rst)), nf(m.Sa) + " g", cita]);
   }
-  h += `<li><b>Desplazamiento espectral</b>: Sd = Sa·g·T²/(4π²) = ${nf(m.Sa)}·981·${nf(T)}²/(4π²) = <b>${nf(m.Sd)} cm</b></li>`;
+  f.push(["Desplazamiento espectral", `S<sub>d</sub> = S<sub>a</sub> g ${t2}`, `${nf(m.Sa)}·981·${frac(nf(T) + "<sup>2</sup>", "4π<sup>2</sup>")}`, nf(m.Sd) + " cm"]);
+  h += `<p class="rotulo">1.2 Espectro de la norma</p>` + tablaPasos(f) + `<p class="rotulo">1.3 Respuesta del modo</p>`;
   if (j < md.nc){
-    const r = e.resp.porModo[j];
-    h += `<li><b>Coordenada modal máxima</b>: z${j+1} = Γ·Sd = ${par(md.Gam[j])}·${nf(m.Sd)} = <b>${nf(r.z)} cm</b></li>`;
-    h += `<li><b>Corte basal del modo</b>: Q0 = M*·Sa·g = ${nf(md.Mst[j])}·${nf(m.Sa)}·9.81 = <b>${nf(r.Q0chk)} kN</b> (por suma de fuerzas: ${nf(r.Q0)} kN)</li>`;
-  } else h += `<li>Este modo <b>no se considera</b> en la combinación (modos considerados: ${md.nc}).</li>`;
-  return h + "</ol>";
+    const q = e.resp.porModo[j];
+    h += tablaPasos([
+      ["Amplitud del modo", "z = Γ S<sub>d</sub>", `${par(md.Gam[j])}·${nf(m.Sd)}`, nf(q.z) + " cm"],
+      ["Corte basal del modo", "Q<sub>0</sub> = M* S<sub>a</sub> g", `${nf(md.Mst[j])}·${nf(m.Sa)}·9.81`, nf(q.Q0chk) + " kN"]]);
+  } else h += `<p>Este modo <b>no se considera</b> en la combinación (se usan ${md.nc}).</p>`;
+  return h;
 }
 
 function memoriaPiso(R, e, i){
-  const {props:p, modal:md} = R, N = p.N, r = e.resp, v = e.verif, V = VERIF_NORMA[e.clave];
-  let h = `<h4>Piso ${i+1} – ${e.nombre}</h4><ol class="memo">`;
-  h += `<li><b>Rigidez</b>: kᵢ = nᵢ·12·Ec·I/hᵢ³ = ${p.n[i]}·12·${nf(p.Ec)}·${nf(p.I)}/${nf(p.h[i])}³ = <b>${nf(p.k[i])} kN/m</b>
-    <span class="small">(Ec = 4700·√${nf(p.fc)} = ${nf(p.Ec_MPa)} MPa = ${nf(p.Ec)} kN/m²; I = β·a⁴/12 = ${nf(p.beta)}·${nf(p.a)}⁴/12 = ${nf(p.I)} m⁴)</span></li>`;
-  h += `<li><b>Contribución de cada modo</b> (uᵢₙ = ϕᵢₙ·zₙ; Δᵢₙ = uᵢₙ − uᵢ₋₁,ₙ, solo informativo; Fᵢₙ = mᵢ·ϕᵢₙ·Γₙ·Saₙ·g; Vᵢₙ = Σ<sub>k≥i</sub> Fₖₙ):
-   <div class="tablewrap"><table><tr><th>Modo</th><th>ϕᵢₙ</th><th>zₙ [cm]</th><th>uᵢₙ [cm]</th><th>Δᵢₙ [cm]</th><th>Fᵢₙ [kN]</th><th>Vᵢₙ [kN]</th></tr>
-   ${r.porModo.map(q => `<tr><td>${q.n}</td><td>${nf(md.Phi[i][q.n-1],5)}</td><td>${nf(q.z)}</td><td>${nf(q.u[i])}</td><td>${nf(q.d[i])}</td><td>${nf(q.F[i])}</td><td>${nf(q.V[i])}</td></tr>`).join("")}
-   </table></div>
-   Ejemplo modo 1: u = ${par(md.Phi[i][0])}·${par(r.porModo[0].z)} = ${nf(r.porModo[0].u[i])} cm;
-   F = ${nf(p.m[i])}·${par(md.Phi[i][0])}·${par(md.Gam[0])}·${nf(e.modos[0].Sa)}·9.81 = ${nf(r.porModo[0].F[i])} kN</li>`;
-  const srss = (nom, sel, val, u) => `${nom} = √(${r.porModo.map(q => par(sel(q)) + "²").join(" + ")}) = <b>${nf(val)} ${u}</b>`;
-  h += `<li><b>Combinación SRSS</b>:<br>${srss("u", q => q.u[i], r.u[i], "cm")}<br>${i ? `Δ = |u<sub>${i+1}</sub> − u<sub>${i}</sub>| = |${nf(r.u[i])} − ${nf(r.u[i-1])}| = <b>${nf(r.d[i])} cm</b>` : `Δ = |u<sub>1</sub> − 0| = <b>${nf(r.d[i])} cm</b>`} <span class="small">(diferencia de los u ya combinados)</span><br>
-    ${srss("F", q => q.F[i], r.F[i], "kN")}<br>${srss("V", q => q.V[i], r.V[i], "kN")}</li>`;
-  h += `<li><b>Deriva sin escalar</b>: Δ/h = ${nf(r.d[i])} cm / (${nf(p.h[i])}·100 cm) = ${nf(r.ratio[i])}</li>`;
-  h += `<li><b>Corte basal</b> (${V.citaQ}): Q0 = ${nf(r.Q0)} kN; Qmín = ${nf(v.Qmin)} kN; Qmáx = ${nf(v.Qmax)} kN → ${
-     v.caso === "bajo" ? `Q0 &lt; Qmín: factor obligatorio Qmín/Q0 = ${nf(v.Qmin)}/${nf(r.Q0)} = <b>${nf(v.fSol)}</b> para desplazamientos y solicitaciones`
-     : v.caso === "sobre" ? `Q0 &gt; Qmáx: factor opcional Qmáx/Q0 = ${nf(v.fOpc)} solo para solicitaciones; los desplazamientos no se reducen (factor 1)`
-     : "Qmín ≤ Q0 ≤ Qmáx: no se escala (factor 1)"}</li>`;
-  h += `<li><b>Valores de diseño</b>: u = ${nf(r.u[i])}·${nf(v.fDesp)} = ${nf(v.uDis[i])} cm; Δ = ${nf(r.d[i])}·${nf(v.fDesp)} = <b>${nf(v.dDis[i])} cm</b>;
-    V = ${nf(r.V[i])}·${nf(v.fSol)} = ${nf(v.VDis[i])} kN</li>`;
-  h += `<li><b>Verificación de deriva</b> (${V.citaD}): Δ/h = ${nf(v.dDis[i])}/(${nf(p.h[i])}·100) = <b>${nf(v.ratio[i])}</b> ${v.cumplePiso[i] ? "≤" : "&gt;"} ${nf(V.lim)}
-    → ${v.cumplePiso[i] ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>'}
-    <span class="small">(Δ = ${nf(v.dDis[i])} cm frente al límite ${nf(V.lim)}·h = ${nf(v.limite[i])} cm)</span></li>`;
-  return h + "</ol>";
+  const {props:p, modal:md} = R, r = e.resp, v = e.verif, V = VERIF_NORMA[e.clave], q = r.porModo, k = i + 1, q1 = q[0];
+  const bajo = v.caso === "bajo";
+  let h = `<h4 class="memot">Parte 2 · Piso ${k} con ${e.nombre}</h4>
+  <p class="rotulo">2.1 Rigidez del piso</p>` + tablaPasos([
+    ["Módulo del hormigón", "E<sub>c</sub> = 4700 √<span class=\"raiz\">f'<sub>c</sub></span>", `4700·√<span class="raiz">${nf(p.fc)}</span> MPa`, nf(p.Ec_MPa) + " MPa = " + nf(p.Ec) + " kN/m²"],
+    ["Inercia de una columna", `I = β ${frac("a<sup>4</sup>", "12")}`, `${nf(p.beta)}·${frac(nf(p.a) + "<sup>4</sup>", "12")}`, nf(p.I) + " m⁴"],
+    ["Rigidez", `k = ${frac("n · 12 E<sub>c</sub> I", "h<sup>3</sup>")}`, frac(`${p.n[i]}·12·${nf(p.Ec)}·${nf(p.I)}`, `${nf(p.h[i])}<sup>3</sup>`), nf(p.k[i]) + " kN/m"]]);
+  h += `<p class="rotulo">2.2 Aporte de cada modo y combinación SRSS</p>
+  <div class="tablewrap"><table><tr><th>Modo</th><th>ϕ</th><th>z [cm]</th><th>u = ϕ·z [cm]</th><th>F = m·ϕ·Γ·Sa·g [kN]</th><th>V = suma de F desde el techo [kN]</th></tr>
+  ${q.map(x => `<tr><td>${x.n}</td><td>${nf(md.Phi[i][x.n-1])}</td><td>${nf(x.z)}</td><td>${nf(x.u[i])}</td><td>${nf(x.F[i])}</td><td>${nf(x.V[i])}</td></tr>`).join("")}
+  <tr class="tot"><td>SRSS</td><td></td><td></td><td>${nf(r.u[i])}</td><td>${nf(r.F[i])}</td><td>${nf(r.V[i])}</td></tr></table></div>`;
+  h += tablaPasos([
+    ["Ejemplo: u del modo 1", "u = ϕ z", `${par(md.Phi[i][0])}·${par(q1.z)}`, nf(q1.u[i]) + " cm"],
+    ["Ejemplo: F del modo 1", "F = m ϕ Γ S<sub>a</sub> g", `${nf(p.m[i])}·${par(md.Phi[i][0])}·${par(md.Gam[0])}·${nf(e.modos[0].Sa)}·9.81`, nf(q1.F[i]) + " kN"],
+    ["Desplazamiento combinado", "u = √<span class=\"raiz\">Σ u<sub>n</sub><sup>2</sup></span>", raizSum(q.map(x => x.u[i])), nf(r.u[i]) + " cm"],
+    ["Fuerza combinada", "F = √<span class=\"raiz\">Σ F<sub>n</sub><sup>2</sup></span>", raizSum(q.map(x => x.F[i])), nf(r.F[i]) + " kN"],
+    ["Corte combinado", "V = √<span class=\"raiz\">Σ V<sub>n</sub><sup>2</sup></span>", raizSum(q.map(x => x.V[i])), nf(r.V[i]) + " kN"]]);
+  const f = [
+    ["Deriva", `Δ<sub>${k}</sub> = |u<sub>${k}</sub> − u<sub>${i}</sub>|`, `|${nf(r.u[i])} − ${i ? nf(r.u[i-1]) : "0"}|`, nf(r.d[i]) + " cm"],
+    ["Corte basal frente a los límites", "Q<sub>mín</sub> ≤ Q<sub>0</sub> ≤ Q<sub>máx</sub>", `Qmín = ${nf(v.Qmin)}<br>Q0 = ${nf(r.Q0)}<br>Qmáx = ${nf(v.Qmax)} kN`,
+      bajo ? "Q0 &lt; Qmín: se amplifica" : v.caso === "sobre" ? "Q0 &gt; Qmáx: la deriva no cambia" : "Dentro: no se corrige", V.citaQ]];
+  if (bajo) f.push(["Factor obligatorio", `f = ${frac("Q<sub>mín</sub>", "Q<sub>0</sub>")}`, frac(nf(v.Qmin), nf(r.Q0)), nf(v.fSol)],
+    ["Deriva amplificada", "f Δ", `${nf(v.fDesp)}·${nf(r.d[i])}`, nf(v.dDis[i]) + " cm"], ["Corte amplificado", "f V", `${nf(v.fSol)}·${nf(r.V[i])}`, nf(v.VDis[i]) + " kN"]);
+  if (v.caso === "sobre") f.push(["Corte reducido (opcional)", `V ${frac("Q<sub>máx</sub>", "Q<sub>0</sub>")}`, `${nf(r.V[i])}·${frac(nf(v.Qmax), nf(r.Q0))}`, nf(r.V[i] * v.fOpc) + " kN"]);
+  f.push(["Límite" + (V.material ? " para hormigón armado" : ""), `${fmtAuto(V.lim)} h`, `${fmtAuto(V.lim)}·${nf(p.h[i] * 100)} cm`, nf(v.limite[i]) + " cm", V.citaD],
+    ["Verificación", "Δ ≤ límite", `${nf(v.dDis[i])} ${v.cumplePiso[i] ? "≤" : "&gt;"} ${nf(v.limite[i])}`, v.cumplePiso[i] ? '<span class="okt">CUMPLE</span>' : '<span class="badt">NO CUMPLE</span>']);
+  return h + `<p class="rotulo">2.3 Deriva y verificación</p>` + tablaPasos(f);
 }
 
 function htmlMemoria(R){
   const {datos:d, props:p, modal:md, esp} = R;
   const opt = (arr, f) => arr.map((x, k) => `<option value="${k}">${f(x, k)}</option>`).join("");
   return `<h3 class="sec">i) Memoria de cálculo paso a paso</h3>
-  <p class="small">Elija la norma, el modo y el piso. Se muestran las fórmulas con los valores reemplazados.</p>
-  <div class="btns" style="align-items:center">
+  <p class="small">Elija una norma, un modo y un piso. Cada fila es un paso: la fórmula, los mismos valores reemplazados y el resultado.</p>
+  <div class="btns memosel">
     <label>Norma <select id="memNorma">${opt(esp, e => e.nombre)}</select></label>
     <label>Modo <select id="memModo">${opt(md.T, (T, k) => `${k+1} (T = ${fmt(T,4)} s)`)}</select></label>
     <label>Piso <select id="memPiso">${opt(p.h, (h, k) => `${k+1}${k === p.N-1 ? " (techo)" : ""}`)}</select></label>
@@ -2162,7 +2222,7 @@ PRES.resumen = function(){
         <tr><td class="l">Qmín · Qmáx</td><td>${fmt(v.Qmin, 2)} · ${fmt(v.Qmax, 2)} kN</td></tr>
         <tr><td class="l">Corte basal</td><td class="l">${corte}</td></tr>
         <tr><td class="l">Δ/h máx de diseño</td><td><b>${fmt(v.ratio[v.iMax], 6)}</b> (piso ${v.iMax + 1})</td></tr>
-        <tr><td class="l">Límite</td><td>${fmtAuto(lim)}</td></tr>
+        <tr><td class="l">Límite${VERIF_NORMA[e.clave].material ? " (hormigón armado)" : ""}</td><td>${fmtAuto(lim)}</td></tr>
       </table>
     </div>`;
   }
