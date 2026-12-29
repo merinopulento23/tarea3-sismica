@@ -257,7 +257,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:35</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 29-12-2026, 00:45</b></p>
   </div>
 </header>
 
@@ -1100,12 +1100,16 @@ function htmlFormulasRespuesta(){
   const filas = [
     ["Amplitud del modo", "z<sub>n</sub> = Γ<sub>n</sub> S<sub>d,n</sub>", "–", "Γ<sub>n</sub> viene de b) y S<sub>d,n</sub> de c)"],
     ["Desplazamiento del piso i", "u<sub>i,n</sub> = ϕ<sub>i,n</sub> z<sub>n</sub>", "u<sub>i</sub> = " + srss("u<sub>i,n</sub>"), "se calcula en cada piso y en cada modo; después se combina"],
+    ["Desplazamiento del techo", "u<sub>techo,n</sub> = u<sub>N,n</sub>", "u<sub>techo</sub> = u<sub>N</sub>", "es el u del último piso, N"],
     ["Deriva del piso i", "–", "Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|", "con los u ya combinados; u<sub>0</sub> = 0 en la base"],
+    ["Deriva dividida por la altura", "–", "Δ<sub>i</sub> / h<sub>i</sub>", "sin unidades; se compara con el límite en e)"],
     ["Fuerza lateral del piso i", "F<sub>i,n</sub> = m<sub>i</sub> ϕ<sub>i,n</sub> Γ<sub>n</sub> S<sub>a,n</sub> g", "F<sub>i</sub> = " + srss("F<sub>i,n</sub>"), "S<sub>a,n</sub> viene de c)"],
     ["Corte del piso i", "V<sub>i,n</sub> = F<sub>i,n</sub> + … + F<sub>N,n</sub>", "V<sub>i</sub> = " + srss("V<sub>i,n</sub>"), "suma de las fuerzas desde el piso i hasta el techo"],
     ["Corte basal", "Q<sub>0,n</sub> = V<sub>1,n</sub> = M*<sub>n</sub> S<sub>a,n</sub> g", "Q<sub>0</sub> = " + srss("Q<sub>0,n</sub>"), "el programa comprueba que ambas formas den lo mismo"],
-    ["Momento volcante en la base", "M<sub>0,n</sub> = Σ F<sub>i,n</sub> H<sub>i</sub>", "M<sub>0</sub> = " + srss("M<sub>0,n</sub>"), "H<sub>i</sub> = cota del piso i"],
-    ["ABSSUM (referencia)", "–", "Σ |Q<sub>0,n</sub>| &emsp; Σ |u<sub>techo,n</sub>|", "suma de valores absolutos; siempre da igual o más que SRSS"]
+    ["Corte basal sobre peso", "–", "Q<sub>0</sub> / P", "P = Σ m<sub>i</sub> g, peso sísmico; indica qué parte del peso actúa como fuerza horizontal"],
+    ["Momento volcante en la base", "M<sub>0,n</sub> = Σ F<sub>i,n</sub> H<sub>i</sub>", "M<sub>0</sub> = " + srss("M<sub>0,n</sub>"), "H<sub>i</sub> = h<sub>1</sub> + … + h<sub>i</sub>, cota del piso i"],
+    ["Corte basal, ABSSUM", "–", "Q<sub>0,abs</sub> = Σ |Q<sub>0,n</sub>|", "referencia: suma de valores absolutos; da igual o más que SRSS"],
+    ["Desplazamiento del techo, ABSSUM", "–", "u<sub>techo,abs</sub> = Σ |u<sub>techo,n</sub>|", "referencia"]
   ];
   return `<details class="formulas"><summary>Ver fórmulas</summary>
   <div class="tablewrap"><table><tr><th class="l">Resultado</th><th class="l">En cada modo n</th><th class="l">Combinado</th><th class="l">Nota</th></tr>
@@ -1187,7 +1191,7 @@ function htmlRespuesta(props, modal, esp){
     <div class="tablewrap"><table>
      <tr><th class="l">Resultado</th><th>SRSS</th><th>ABSSUM (referencia)</th><th>ABSSUM / SRSS</th></tr>
      <tr><td class="l">Corte basal Q0 [kN]</td><td><b>${fmt(r.Q0,2)}</b></td><td>${fmt(r.Q0abs,2)}</td><td>${fmt(r.Q0abs/r.Q0,4)}</td></tr>
-     <tr><td class="l">Q0/P [–] (P = ${fmt(props.P,2)} kN)</td><td><b>${fmt(r.Q0P,5)}</b></td><td>${fmt(r.Q0abs/props.P,5)}</td><td></td></tr>
+     <tr><td class="l">Corte basal / peso sísmico, Q0/P [–] (P = ${fmt(props.P,2)} kN)</td><td><b>${fmt(r.Q0P,5)}</b></td><td>${fmt(r.Q0abs/props.P,5)}</td><td></td></tr>
      <tr><td class="l">Desplazamiento del techo [cm]</td><td><b>${fmt(r.u[N-1],4)}</b></td><td>${fmt(r.uTechoAbs,4)}</td><td>${fmt(r.uTechoAbs/r.u[N-1],4)}</td></tr>
      <tr><td class="l">Momento volcante en la base M0 [kN·m]</td><td><b>${fmt(r.M0,2)}</b></td><td>–</td><td></td></tr>
     </table></div>`;
