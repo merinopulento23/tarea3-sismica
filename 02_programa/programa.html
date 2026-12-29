@@ -254,7 +254,7 @@
 <header>
   <div class="hwrap">
   <h1>Análisis modal espectral de un edificio plano de marcos de hormigón armado</h1>
-  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:30</b></p>
+  <p>Ingeniería Sísmica – Tarea 3 · NCh433 Of.96 · D.S. N°117 · NCh433:2026 · Unidades: kN, m, t (1 t = 1 kN·s²/m); desplazamientos en cm · <b>Versión 28-12-2026, 23:40</b></p>
   </div>
 </header>
 
@@ -356,7 +356,7 @@
 
 <div class="card" id="sec-3">
   <h2>3. Acción sísmica y normas</h2>
-  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se toman de la base normativa del grupo y se listan en la sección h) Trazabilidad.</p>
+  <p class="sub">Los parámetros de cada norma (A0, I, suelo, R, R0…) se listan con su cita en la sección h) Trazabilidad.</p>
   <div class="grid3">
     <div class="field checks" id="f_normas">
       <label style="font-weight:600">Normas a analizar <span class="unit">(una, varias o todas)</span></label>
@@ -435,8 +435,8 @@ const NORMA = {
   },
   // Fila 11.1 – NCh170:2016, 3.18: grado mínimo para hormigón armado.
   gradoMinHA: 17,
-  citaGrados: "NCh170:2016, 4.1, Tabla 1 (fila 11.1)",
-  citaGradoMin: "NCh170:2016, 3.18 (fila 11.1)"
+  citaGrados: "NCh170:2016, 4.1, Tabla 1",
+  citaGradoMin: "NCh170:2016, 3.18"
 };
 
 const NORMAS_NOMBRE = {of96:"NCh433 Of.96", ds117:"D.S. N°117", n2026:"NCh433:2026"};
@@ -637,7 +637,7 @@ let ULTIMO = null;     // últimos resultados (para etapas siguientes)
 
 function propiedades(d){
   const N = d.N;
-  const Ec_MPa = 4700 * Math.sqrt(d.fc);           // ACI 318S-08 8.5.1 / ACI 318-19 19.2.2.1(b) (filas 12.4, 12.5)
+  const Ec_MPa = 4700 * Math.sqrt(d.fc);           // ACI 318S-08 8.5.1 / ACI 318-19 19.2.2.1(b)
   const Ec = Ec_MPa * 1000;                         // kN/m²
   const a = d.a_cm / 100;                           // m
   const I = d.beta * Math.pow(a, 4) / 12;           // m⁴
@@ -874,58 +874,58 @@ const DATOS_NORMA = {
   of96: {
     nombre: "NCh433 Of.96",
     A0: {1:0.20, 2:0.30, 3:0.40},
-    citaA0: "NCh433 Of.96 mod.2009, 6.2.3.2, Tabla 6.2 (fila 1.1)",
+    citaA0: "NCh433 Of.96 mod.2009, 6.2.3.2, Tabla 6.2",
     I: {I:0.6, II:1.0, III:1.2, IV:1.2},
-    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1 (fila 2.1)",
+    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1",
     suelo: {   // S, T0 [s], T' [s], n, p
       I:  {S:0.90, T0:0.15, Tp:0.20, n:1.00, p:2.0},
       II: {S:1.00, T0:0.30, Tp:0.35, n:1.33, p:1.5},
       III:{S:1.20, T0:0.75, Tp:0.85, n:1.80, p:1.0}
     },
-    citaSuelo: "NCh433 Of.96 mod.2009, Tabla 6.3 (fila 3.1)",
+    citaSuelo: "NCh433 Of.96 mod.2009, Tabla 6.3",
     R:7, R0:11,
-    citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.1)",
-    citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10 (fila 6.1)",
-    citaSa: "NCh433 Of.96 mod.2009, 6.3.5.1 ec. 8 y 6.3.5.2 ec. 9 (fila 4.1): Sa = I·A0·α/R* (sin S)",
-    citaSd: "Of.96 mod.2009 no define Sd (fila 7.1). Se usa Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)"
+    citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado»",
+    citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10",
+    citaSa: "NCh433 Of.96 mod.2009, 6.3.5.1 ec. 8 y 6.3.5.2 ec. 9: Sa = I·A0·α/R* (sin S)",
+    citaSd: "Relación de la dinámica estructural, Sd = Sa·g/ω², con Sa ya dividido por R*"
   },
   ds117: {
     nombre: "D.S. N°117",
     A0: {1:0.20, 2:0.30, 3:0.40},
     Z:  {1:0.50, 2:0.75, 3:1.00},
-    citaA0: "D.S. 117, Art. 14, tabla «Valor de la aceleración efectiva A0 y del factor Z» (fila 1.2)",
+    citaA0: "D.S. 117, Art. 14, tabla «Valor de la aceleración efectiva A0 y del factor Z»",
     I: {I:0.6, II:1.0, III:1.2, IV:1.2},
-    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1, supletoria (D.S. 117 Art. 1° y Art. 12) (fila 2.2)",
+    citaI: "NCh433 Of.96 mod.2009, 4.3.1, Tablas 4.1 y 6.1, supletoria (D.S. 117 Art. 1° y Art. 12)",
     suelo: {   // tabla 1: S, T0, T', n ; tabla 2: Ta, Tb, Tc, Td [s], αAA, αVV, αDD (×Z), p
       I:  {S:0.90, T0:0.15, Tp:0.20, n:0.85, Ta:0, Tb:0.13, Tc:0.22, Td:2.53, aAA:1087, aVV:51.5,  aDD:25.0, p:0.8},
       II: {S:1.00, T0:0.30, Tp:0.35, n:0.70, Ta:0, Tb:0.20, Tc:0.32, Td:2.02, aAA:1099, aVV:88.0,  aDD:37.5, p:0.6},
       III:{S:1.20, T0:0.75, Tp:0.85, n:0.80, Ta:0, Tb:0.37, Tc:0.68, Td:1.75, aAA:1142, aVV:144.0, aDD:50.0, p:0.6}
     },
-    citaSuelo: "D.S. 117, Art. 14, tablas de parámetros del suelo y del espectro (fila 3.2)",
+    citaSuelo: "D.S. 117, Art. 14, tablas de parámetros del suelo y del espectro",
     R:7, R0:11,
-    citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado» (fila 5.2)",
-    citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10, con T0 de la tabla del D.S. 117 Art. 14 (fila 6.2)",
-    citaSa: "D.S. 117, Art. 12 ec. 9, Art. 13 (figura) y Art. 14 (fila 4.2): Sa = Sae/(R*/I); primer tramo lineal de A0 a αAA (decisión A6)",
-    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)"
+    citaR: "NCh433 Of.96 mod.2009, 5.7.1, Tabla 5.1, «Pórticos – Hormigón armado»",
+    citaRst: "NCh433 Of.96 mod.2009, 6.3.5.3, ec. 10, con T0 de la tabla del D.S. 117 Art. 14",
+    citaSa: "D.S. 117, Art. 12 ec. 9, Art. 13 (figura) y Art. 14: Sa = Sae/(R*/I); primer tramo recto, de A0 a αAA (leído de la figura)",
+    citaSd: "Relación de la dinámica estructural, Sd = Sa·g/ω², con Sa ya dividido por R*"
   },
   n2026: {
     nombre: "NCh433:2026",
     A0: {1:0.20, 2:0.30, 3:0.40},
-    citaA0: "NCh433:2026, 6.2.3.2, Tabla 7 (fila 1.3)",
+    citaA0: "NCh433:2026, 6.2.3.2, Tabla 7",
     I: {I:0.6, II:1.0, III:1.2, IV:1.2},
-    citaI: "NCh433:2026, 4.3.1, Tablas 3 y 6 (fila 2.3)",
+    citaI: "NCh433:2026, 4.3.1, Tablas 3 y 6",
     suelo: {
       A: {S:0.90, T0:0.15, Tp:0.20, n:1.00, p:2.0},
       B: {S:1.00, T0:0.30, Tp:0.35, n:1.33, p:1.5},
       C: {S:1.05, T0:0.40, Tp:0.45, n:1.40, p:1.6},
       D: {S:1.20, T0:0.75, Tp:0.85, n:1.80, p:1.0}
     },
-    citaSuelo: "NCh433:2026, Tabla 8 (fila 3.3)",
+    citaSuelo: "NCh433:2026, Tabla 8",
     R:7, R0:11,
-    citaR: "NCh433:2026, 5.7.1, Tabla 5, «Marcos especiales de hormigón vaciado en sitio», fila a) (fila 5.3)",
-    citaRst: "NCh433:2026, 6.3.4.3, ec. 10 (fila 6.3)",
-    citaSa: "NCh433:2026, 6.3.4.1 ec. 8 y 6.3.4.2 ec. 9 (fila 4.3): Sa = I·S·A0·α/R* (con S)",
-    citaSd: "Sd = Sa·g·Tn²/(4π²) con el Sa reducido (decisión A7)"
+    citaR: "NCh433:2026, 5.7.1, Tabla 5, «Marcos especiales de hormigón vaciado en sitio», fila a)",
+    citaRst: "NCh433:2026, 6.3.4.3, ec. 10",
+    citaSa: "NCh433:2026, 6.3.4.1 ec. 8 y 6.3.4.2 ec. 9: Sa = I·S·A0·α/R* (con S)",
+    citaSd: "Relación de la dinámica estructural, Sd = Sa·g/ω², con Sa ya dividido por R*"
   }
 };
 
@@ -935,7 +935,7 @@ function alfaNCh(T, T0, p){ const r = T / T0; return (1 + 4.5 * Math.pow(r, p)) 
 // Sae del D.S. 117 [cm/s²] (figura del Art. 13; αAA, αVV, αDD ya multiplicados por Z)
 function saeDS117(T, s, A0cm){
   if (T <= s.Ta) return A0cm;
-  if (T <= s.Tb) return A0cm + (s.aAA - A0cm) * (T - s.Ta) / (s.Tb - s.Ta);   // decisión A6
+  if (T <= s.Tb) return A0cm + (s.aAA - A0cm) * (T - s.Ta) / (s.Tb - s.Ta);   // recta leída de la figura del Art. 13
   if (T <= s.Tc) return s.aAA;
   if (T <= s.Td) return 2 * Math.PI / Math.pow(T, s.p) * s.aVV;
   return 4 * Math.PI * Math.PI / (T * T) * s.aDD;
@@ -974,7 +974,7 @@ function espectroNorma(clave, datos, Tstar){
     e.formaNombre = "α [–]";
     e.Sa_g   = T => I * s0.S * A0 * e.forma(T) / Rst;
   }
-  e.Sd_cm = T => e.Sa_g(T) * G_CM * k(T);                 // decisión A7
+  e.Sd_cm = T => e.Sa_g(T) * G_CM * k(T);
   return e;
 }
 
@@ -1015,7 +1015,7 @@ function htmlFormulasNormas(esp){
 function htmlEspectros(esp, modal){
   let h = `<h3 class="sec">c) Parámetros espectrales por norma</h3>
   <p class="small">R* se calcula con T* = ${fmt(modal.Tstar,4)} s (modo ${modal.iStar+1}).
-  El desplazamiento espectral usado en la respuesta es Sd = Sa·g·Tn²/(4π²) con el Sa <b>reducido</b> por R* (decisión A7 del grupo); g = 981 cm/s².</p>`;
+  El desplazamiento espectral es Sd = Sa·g·Tn²/(4π²), con Sa ya dividido por R* y g = 981 cm/s².</p>`;
   h += htmlFormulasNormas(esp);
   for (const e of esp){
     const s = e.suelo, D = e.D;
@@ -1033,7 +1033,8 @@ function htmlEspectros(esp, modal){
      <tr><td class="l">R · R0</td><td>${e.R} · ${e.R0}</td><td class="l small">${D.citaR}</td></tr>
      <tr><td class="l">T*</td><td>${fmt(e.Tstar,4)} s</td><td class="l small">modo de mayor masa traslacional equivalente</td></tr>
      <tr><td class="l">R* = 1 + T*/(0.10·T0 + T*/R0)</td><td>${fmt(e.Rst,4)}</td><td class="l small">${D.citaRst}</td></tr>
-     <tr><td class="l">Espectro</td><td colspan="2" class="l small">${D.citaSa}. ${D.citaSd}.</td></tr>
+     <tr><td class="l">Aceleración espectral</td><td>${D.citaSa.split(": ")[1].split(" (")[0].split(";")[0]}</td><td class="l small">${D.citaSa.split(": ")[0]}</td></tr>
+     <tr><td class="l">Desplazamiento espectral</td><td>Sd = Sa·g·Tn²/(4π²)</td><td class="l small">${D.citaSd}</td></tr>
     </table></div>
     <div class="tablewrap" style="margin-top:8px"><table>
      <tr><th>Modo</th><th>T<sub>n</sub> [s]</th>${e.clave==="ds117" ? "<th>Tramo</th>" : ""}<th>${e.formaNombre}</th><th>Sa(T<sub>n</sub>) [g]</th><th>Sd(T<sub>n</sub>) [cm]<br><span class="small">reducido por R*</span></th>
@@ -1095,7 +1096,7 @@ function htmlRespuesta(props, modal, esp){
   let h = `<h3 class="sec">d) Respuesta combinada (SRSS)</h3>
   <p class="small">Se usan los ${modal.nc} modo${modal.nc===1?"":"s"} considerado${modal.nc===1?"":"s"}. z<sub>n</sub> = Γ<sub>n</sub>·Sd<sub>n</sub>; u<sub>in</sub> = ϕ<sub>in</sub>·z<sub>n</sub>;
   F<sub>in</sub> = m<sub>i</sub>·ϕ<sub>in</sub>·Γ<sub>n</sub>·Sa<sub>n</sub>·g; V<sub>in</sub> = suma de F desde el techo hasta el piso i; M0<sub>n</sub> = Σ F<sub>in</sub>·cota<sub>i</sub>.
-  u, F, V, Q0 y M0 se combinan por separado: X = √(Σ X<sub>n</sub>²). La deriva es la diferencia de los desplazamientos ya combinados, en valor absoluto: Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|. La norma exige CQC; el programa usa SRSS como pide el enunciado (decisión A1).
+  u, F, V, Q0 y M0 se combinan por separado: X = √(Σ X<sub>n</sub>²). La deriva es la diferencia de los desplazamientos ya combinados, en valor absoluto: Δ<sub>i</sub> = |u<sub>i</sub> − u<sub>i−1</sub>|. La norma exige CQC; el programa usa SRSS como pide el enunciado.
   Valores <b>sin escalar</b> (el escalamiento por corte mínimo está en las verificaciones).</p>`;
   for (const e of esp){
     const r = e.resp;
@@ -1123,7 +1124,7 @@ function htmlRespuesta(props, modal, esp){
 
 /* =====================================================================
    ETAPA 5 – VERIFICACIONES NORMATIVAS
-   Corte basal (filas 8.1–8.3) y deriva de entrepiso (filas 9.1–9.3).
+   Corte basal y deriva de entrepiso.
    ===================================================================== */
 const VERIF_NORMA = {
   of96: {
@@ -1131,27 +1132,27 @@ const VERIF_NORMA = {
     QminTxt: "Qmín = I·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 6.4, R = 7
     CmaxTxt: "Cmáx = 0.35·S·A0/g (R = 7)",
-    citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1 (Qmín), 6.3.7.2 (Qmáx), 6.2.3.1 y Tabla 6.4 (fila 8.1)",
+    citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1 (Qmín), 6.3.7.2 (Qmáx), 6.2.3.1 y Tabla 6.4",
     lim: 0.002, limTxt: "Δ ≤ 0.002·h en el centro de masas",
-    citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2 (fila 9.1)"
+    citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2"
   },
   ds117: {
     Qmin: (I, S, A0, P) => I * A0 * P / 6,
     QminTxt: "Qmín = I·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,
     CmaxTxt: "Cmáx = 0.35·S·A0/g (R = 7), S del D.S. 117 Art. 14",
-    citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1, 6.3.7.2 y Tabla 6.4, supletoria del D.S. 117 (fila 8.2)",
+    citaQ: "NCh433 Of.96 mod.2009, 6.3.7.1, 6.3.7.2 y Tabla 6.4, supletoria del D.S. 117",
     lim: 0.002, limTxt: "Δ ≤ 0.002·h en el centro de masas",
-    citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2, supletoria del D.S. 117 (fila 9.2)"
+    citaD: "NCh433 Of.96 mod.2009, 5.9.1 y 5.9.2, supletoria del D.S. 117"
   },
   n2026: {
     Qmin: (I, S, A0, P) => I * S * A0 * P / 6,      // sí incluye S
     QminTxt: "Qmín = I·S·A0·P/(6g)",
     Cmax: (S, A0) => 0.35 * S * A0,                 // Tabla 9, fila «6 o más»
     CmaxTxt: "Cmáx = 0.35·S·A0/g (Tabla 9, R = 7: fila «6 o más»)",
-    citaQ: "NCh433:2026, 6.3.6.1 (Qmín), 6.3.6.2 (Qmáx), 6.2.3.1.2 y Tabla 9 (fila 8.3)",
+    citaQ: "NCh433:2026, 6.3.6.1 (Qmín), 6.3.6.2 (Qmáx), 6.2.3.1.2 y Tabla 9",
     lim: 0.0020, limTxt: "Dcm ≤ 0.002·h en el centro de masas (marcos especiales de HA vaciados en sitio)",
-    citaD: "NCh433:2026, 5.9.2, Tabla 5 y definición de Dcm en 3.2 (fila 9.3)"
+    citaD: "NCh433:2026, 5.9.2, Tabla 5 y definición de Dcm en 3.2"
   }
 };
 const DESPL_USADO = "Desplazamiento del análisis modal espectral con el espectro reducido por R*, en el centro de masas (único GDL del piso), sin amplificar; multiplicado por Qmín/Q0 si Q0 < Qmín (los desplazamientos nunca se reducen por Qmáx).";
@@ -1556,9 +1557,9 @@ function htmlExportar(R){
    ETAPA 8 – TRAZABILIDAD NORMATIVA Y MEMORIA DE CÁLCULO
    ===================================================================== */
 const CITA_EXTRA = {
-  of96:  {modos:"NCh433 Of.96 mod.2009, 6.3.3 (fila 10.1)", comb:"NCh433 Of.96 mod.2009, 6.3.6.2, ec. 12 a 15: CQC (fila 10.1)"},
-  ds117: {modos:"NCh433 Of.96 mod.2009, 6.3.3 (fila 10.2)", comb:"NCh433 Of.96 mod.2009, 6.3.6.2, ec. 12 a 15: CQC (fila 10.2)"},
-  n2026: {modos:"NCh433:2026, 6.3.2 (fila 10.3)", comb:"NCh433:2026, 6.3.5.2: CQC (fila 10.3)"}
+  of96:  {modos:"NCh433 Of.96 mod.2009, 6.3.3", comb:"NCh433 Of.96 mod.2009, 6.3.6.2, ec. 12 a 15: CQC"},
+  ds117: {modos:"NCh433 Of.96 mod.2009, 6.3.3", comb:"NCh433 Of.96 mod.2009, 6.3.6.2, ec. 12 a 15: CQC"},
+  n2026: {modos:"NCh433:2026, 6.3.2", comb:"NCh433:2026, 6.3.5.2: CQC"}
 };
 
 function filasTrazabilidad(R){
@@ -1566,7 +1567,7 @@ function filasTrazabilidad(R){
   const add = (norma, par, val, fuente, nota) => F.push([norma, par, val, fuente, nota || ""]);
   add("Todas", "f'c (" + p.grado + ")", fmt(p.fc,0) + " MPa", NORMA.citaGrados, "");
   add("Todas", "Grado mínimo para H.A.", "G17", NORMA.citaGradoMin, "validación de la entrada");
-  add("Todas", "Ec = 4700·√f'c", fmt(p.Ec_MPa,1) + " MPa", "ACI 318S-08 8.5.1 (adoptado por D.S. 60) · ACI 318-19 19.2.2.1(b) (adoptado por NCh430:2026) (filas 12.4 y 12.5)", "hormigón de peso normal");
+  add("Todas", "Ec = 4700·√f'c", fmt(p.Ec_MPa,1) + " MPa", "ACI 318S-08 8.5.1 (adoptado por D.S. 60) · ACI 318-19 19.2.2.1(b) (adoptado por NCh430:2026)", "hormigón de peso normal");
   for (const e of esp){
     const D = e.D, s = e.suelo, V = VERIF_NORMA[e.clave], C = CITA_EXTRA[e.clave], n = e.nombre;
     add(n, "A0 (zona " + d.zona + ")", fmt(e.A0,2) + " g", D.citaA0);
@@ -1586,7 +1587,7 @@ function filasTrazabilidad(R){
     add(n, "Espectro de diseño Sa", e.clave === "of96" ? "I·A0·α/R*" : e.clave === "n2026" ? "I·S·A0·α/R*" : "Sae·I/R*", D.citaSa);
     add(n, "Desplazamiento espectral", "Sd = Sa·g·Tn²/(4π²)", D.citaSd);
     add(n, "Masa mínima de los modos", "≥ 90 % (se usan " + md.nc + " modos: " + fmt(md.pctConsiderado,2) + " %)", C.modos);
-    add(n, "Combinación modal", "SRSS (programa) · CQC (norma)", C.comb, "SRSS por decisión A1 y enunciado 1.3 d)");
+    add(n, "Combinación modal", "SRSS (programa) · CQC (norma)", C.comb, "SRSS según el enunciado, 1.3 d)");
     add(n, V.QminTxt, fmt(e.verif.Qmin,2) + " kN", V.citaQ);
     add(n, V.CmaxTxt + " · Qmáx = I·Cmáx·P", fmt(e.verif.Cmax,4) + " · " + fmt(e.verif.Qmax,2) + " kN", V.citaQ);
     add(n, "Escalamiento por corte", e.verif.caso === "bajo" ? "Qmín/Q0 = " + fmt(e.verif.fSol,4) + " (obligatorio)" : e.verif.caso === "sobre" ? "Qmáx/Q0 = " + fmt(e.verif.fOpc,4) + " (opcional, solo solicitaciones)" : "no corresponde (1.0)", V.citaQ);
@@ -1598,8 +1599,7 @@ function filasTrazabilidad(R){
 function htmlTrazabilidad(R){
   const F = filasTrazabilidad(R);
   return `<h3 class="sec">h) Trazabilidad normativa</h3>
-  <p class="small">Cada parámetro normativo usado en este cálculo, con su valor y la norma, artículo o tabla de donde proviene.
-  «Fila» es la fila de <i>parametros_normativos.md</i>, la base normativa del grupo.</p>
+  <p class="small">Cada parámetro normativo usado en este cálculo, con su valor y la norma, artículo o tabla de donde proviene.</p>
   <div class="tablewrap"><table><tr><th class="l">Norma</th><th class="l">Parámetro</th><th class="l">Valor usado</th><th class="l">Fuente (norma, artículo / tabla)</th><th class="l">Nota</th></tr>
   ${F.map(f => `<tr>${f.map((c, k) => `<td class="l${k >= 3 ? " small" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}
   </table></div>`;
@@ -1634,7 +1634,7 @@ function memoriaModo(R, e, j){
     const sz = e.sueloZ, A0cm = e.A0 * G_CM;
     let det;
     if (T <= s.Ta) det = `T ≤ Ta: Sae = A0 = ${nf(e.A0)}·981 = ${nf(A0cm)} cm/s²`;
-    else if (T <= s.Tb) det = `Ta &lt; T ≤ Tb (recta, decisión A6): Sae = A0 + (αAA − A0)·(T − Ta)/(Tb − Ta) = ${nf(A0cm)} + (${nf(sz.aAA)} − ${nf(A0cm)})·(${nf(T)} − ${nf(s.Ta)})/(${nf(s.Tb)} − ${nf(s.Ta)})`;
+    else if (T <= s.Tb) det = `Ta &lt; T ≤ Tb (recta): Sae = A0 + (αAA − A0)·(T − Ta)/(Tb − Ta) = ${nf(A0cm)} + (${nf(sz.aAA)} − ${nf(A0cm)})·(${nf(T)} − ${nf(s.Ta)})/(${nf(s.Tb)} − ${nf(s.Ta)})`;
     else if (T <= s.Tc) det = `Tb &lt; T ≤ Tc (meseta): Sae = αAA = ${nf(s.aAA)}·Z = ${nf(s.aAA)}·${nf(e.Z)}`;
     else if (T <= s.Td) det = `Tc &lt; T ≤ Td: Sae = (2π/T^p)·αVV = (2π/${nf(T)}^${nf(s.p)})·(${nf(s.aVV)}·${nf(e.Z)})`;
     else det = `T &gt; Td: Sae = (4π²/T²)·αDD = (4π²/${nf(T)}²)·(${nf(s.aDD)}·${nf(e.Z)})`;
@@ -1648,7 +1648,7 @@ function memoriaModo(R, e, j){
       ? `<li><b>Aceleración espectral de diseño</b>: Sa = I·A0·α/R* = ${nf(e.I)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`
       : `<li><b>Aceleración espectral de diseño</b>: Sa = I·S·A0·α/R* = ${nf(e.I)}·${nf(s.S)}·${nf(e.A0)}·${nf(m.forma)}/${nf(e.Rst)} = <b>${nf(m.Sa)} g</b></li>`;
   }
-  h += `<li><b>Desplazamiento espectral</b> (decisión A7): Sd = Sa·g·T²/(4π²) = ${nf(m.Sa)}·981·${nf(T)}²/(4π²) = <b>${nf(m.Sd)} cm</b></li>`;
+  h += `<li><b>Desplazamiento espectral</b>: Sd = Sa·g·T²/(4π²) = ${nf(m.Sa)}·981·${nf(T)}²/(4π²) = <b>${nf(m.Sd)} cm</b></li>`;
   if (j < md.nc){
     const r = e.resp.porModo[j];
     h += `<li><b>Coordenada modal máxima</b>: z${j+1} = Γ·Sd = ${par(md.Gam[j])}·${nf(m.Sd)} = <b>${nf(r.z)} cm</b></li>`;
